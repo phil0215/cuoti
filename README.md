@@ -7,12 +7,12 @@ SAT 错题整理与重做的静态站点，托管在 GitHub Pages。
 ## 文件
 
 - `index.html` — 首页
-- `drill.html` — 刷题页，题目数据在文件底部 `QUESTIONS` 数组里
+- `start.html` — 刷题页，题目数据在文件底部 `QUESTIONS` 数组里
 - `README.md` — 就是这份说明
 
 ## 加题
 
-打开 `drill.html`，找到 `const QUESTIONS = [...]`，往里加对象即可：
+打开 `start.html`，找到 `const QUESTIONS = [...]`，往里加对象即可：
 
 ```js
 {
