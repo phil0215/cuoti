@@ -1,59 +1,45 @@
 /* ============================================================
-   配置文件 —— 这里定义表单长什么样
-   改这一个文件就能换题目、换分组、换标题，不用碰其他文件
+   配置 —— 改这里就能改文案和死因选项
    ============================================================ */
 
 const FORM = {
-  title: "cuoti",
-  subtitle: "",
+  // 每页顶部的默认值，页面上可以直接改
+  grade: "TD",
+  unit: "1",
 
-  // 导出时在右上角打日期，不需要就改成 false
-  showDate: true,
+  // 死因选项，可以增删
+  reasons: [
+    "读题/漏信息",
+    "计算错误",
+    "没思路",
+    "知识点不清",
+    "粗心",
+    "时间不够"
+  ],
 
-  sections: [
-    {
-      title: "第一部分",
-      questions: [
-        {
-          id: "q1",
-          type: "text",
-          label: "单行填空示例",
-          placeholder: "在这里打字……"
-        },
-        {
-          id: "q2",
-          type: "textarea",
-          label: "多行填空示例",
-          rows: 3,
-          placeholder: "可以换行，Ctrl+Enter 也能换行"
-        },
-        {
-          id: "q3",
-          type: "images",
-          label: "需要配图的问题示例",
-          hint: "也可以 Ctrl+V 直接粘贴截图，最多 6 张",
-          max: 6
-        }
-      ]
-    },
-    {
-      title: "第二部分",
-      questions: [
-        {
-          id: "q4",
-          type: "textarea",
-          label: "再来一个多行问题",
-          rows: 2,
-          placeholder: "……"
-        }
-      ]
-    }
-  ]
+  // 各个板块的标题（数组第一项是正文，第二项是灰色小字注释）
+  labels: {
+    question: ["原题", "（贴题）"],
+    reason: "死因：",
+    thought: "我当时怎么想的：",
+    blank: ["空题", "（贴错题）"],
+    point: "考点：",
+    solution: "正确解法：",
+    answer: "答案：",
+    improve: "改进方法："
+  },
+
+  // 输入框里的提示语，导出 PDF 时不会出现
+  hints: {
+    question: "点击上传 / 拖进来 / Ctrl+V 粘贴",
+    thought: "忘记带入了……",
+    blank: "点击上传 / 拖进来 / Ctrl+V 粘贴",
+    point: "垂直直线（读图求斜率）",
+    solution: "写 / 贴正确解题过程",
+    answer: "如 -5/9",
+    improve: "下次怎么避免？"
+  },
+
+  // 每格最多几张图
+  maxImages: 3
 };
-
-/* 问题类型说明
-   type: "text"      单行输入
-   type: "textarea"  多行输入，rows 控制默认高度
-   type: "images"    图片上传，max 控制最多几张
-   id 必须唯一，用来存答案，改了会丢旧数据
-*/
