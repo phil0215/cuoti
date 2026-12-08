@@ -199,22 +199,36 @@ body{
 .thumbs{
   width:100%;
   display:grid;
-  grid-template-columns:repeat(auto-fill, minmax(150px, 1fr));
-  gap:7px;
+  grid-template-columns:repeat(auto-fit, minmax(190px, 1fr));
+  gap:8px;
 }
 
 .slot:not(.has) .thumbs{display:none}
 
 .thumb{
   position:relative;
-  aspect-ratio:4 / 3;
   border:1px solid var(--card-line);
   border-radius:6px;
   overflow:hidden;
   background:#fff;
 }
 
-.thumb img{width:100%; height:100%; object-fit:contain; display:block}
+.thumb img{width:100%; height:auto; max-height:340px; object-fit:contain; display:block}
+
+.thumb-add{
+  border:1px dashed var(--slot-line);
+  background:var(--slot);
+  border-radius:6px;
+  min-height:96px;
+  display:grid;
+  place-items:center;
+  color:#b8ae9c;
+  font-size:22px;
+  font-weight:300;
+  cursor:pointer;
+  transition:border-color .15s ease, color .15s ease;
+}
+.thumb-add:hover{border-color:#b9a276; color:var(--orange)}
 
 .thumb-del{
   position:absolute;
