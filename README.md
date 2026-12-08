@@ -27,6 +27,7 @@
 - 打 `sqrt` → 立刻变成根号，光标在根号里面，直接写数字；写完按**空格**跳出根号
 - `cbrt` → 立方根，`x^2` → 上标，`x_1` → 下标
 - 常用词：`pi` `theta` `alpha` `beta` `le` `ge` `ne` `times` `div` `pm` `deg` `infty` `approx` `angle` `perp` `parallel`
+- 这些词要**打完再按空格或运算符**才变符号，所以 `perpendicular`、`piano` 这种英文单词不会被拆坏；`sqrt` 是例外，打完立刻变
 - 也可以点屏幕下方浮出来的符号条：√ ∛ x² x₂ π ° ≤ ≥ ≠ × ÷
 - 根号里还没写东西时按空格不会跳出去，手滑没关系
 - 公式会原样带进 PDF
