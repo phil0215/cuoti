@@ -1042,11 +1042,194 @@
 
   document.addEventListener("click", function () {
     if (exportMenu) exportMenu.hidden = true;
+    if (lookPanel && !lookPanel.hidden) openPanel(false);
   });
 
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && exportMenu) exportMenu.hidden = true;
+    if (e.key !== "Escape") return;
+    if (exportMenu) exportMenu.hidden = true;
+    if (lookPanel && !lookPanel.hidden) openPanel(false);
+    if (desmosLayer && !desmosLayer.hidden) {
+      closeDesmos();
+      if (desmosFrame) desmosFrame.src = "about:blank";
+    }
   });
+
+  /* ---------------- 外观：模板 / 字体 / 字号 / 颜色 ---------------- */
+
+  var LOOK_STORE = "cuoti:look:v1";
+
+  var TEMPLATES = [
+    { id: "beige", name: "米色纸", card: "#fdf6e7", line: "#eadcc3", fieldLine: "#e3d6bc", slot: "#fffdf8" },
+    { id: "white", name: "纯白", card: "#ffffff", line: "#e4e1da", fieldLine: "#e8e6e0", slot: "#fdfdfd" },
+    { id: "mist", name: "淡青", card: "#edf4f3", line: "#cfe0db", fieldLine: "#d8e6e2", slot: "#f8fbfa" },
+    { id: "grey", name: "暖灰", card: "#f4f2ee", line: "#ddd8cf", fieldLine: "#e3ded6", slot: "#faf9f6" }
+  ];
+
+  var FONTS = [
+    { id: "sys", name: "默认", css: '-apple-system, BlinkMacSystemFont, "Segoe UI", "HarmonyOS Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif' },
+    { id: "hei", name: "黑体", css: '"Heiti SC", "STHeiti", "SimHei", "黑体", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif' },
+    { id: "song", name: "宋体", css: '"Songti SC", "STSong", "SimSun", "宋体", "Noto Serif SC", "Noto Serif CJK SC", serif' },
+    { id: "kai", name: "楷体", css: '"Kaiti SC", "STKaiti", "KaiTi", "KaiTi_GB2312", "楷体", "AR PL UKai CN", serif' },
+    { id: "fang", name: "仿宋", css: '"FangSong", "STFangsong", "FangSong_GB2312", "仿宋", "Noto Serif CJK SC", serif' },
+    { id: "mono", name: "等宽", css: '"SFMono-Regular", Consolas, "Courier New", monospace' }
+  ];
+
+  var INKS = [
+    { id: "ink", name: "墨黑", color: "#1a1a1a" },
+    { id: "navy", name: "藏蓝", color: "#1c3a63" },
+    { id: "brown", name: "深棕", color: "#5a4030" },
+    { id: "graph", name: "石墨", color: "#4a4a4a" },
+    { id: "moss", name: "墨绿", color: "#1f4437" }
+  ];
+
+  var LOOK = { tpl: "beige", font: "sys", size: 100, ink: "ink" };
+
+  function pick(list, id) {
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return list[0];
+  }
+
+  function loadLook() {
+    try {
+      var raw = localStorage.getItem(LOOK_STORE);
+      if (raw) {
+        var o = JSON.parse(raw) || {};
+        LOOK.tpl = pick(TEMPLATES, o.tpl).id;
+        LOOK.font = pick(FONTS, o.font).id;
+        LOOK.ink = pick(INKS, o.ink).id;
+        var n = parseInt(o.size, 10);
+        LOOK.size = n && n >= 90 && n <= 125 ? n : 100;
+      }
+    } catch (e) { /* 读不到就按默认来 */ }
+  }
+
+  function saveLook() {
+    try { localStorage.setItem(LOOK_STORE, JSON.stringify(LOOK)); } catch (e) {}
+  }
+
+  /* 导出时要用同一套变量，所以拼成字符串 */
+  function lookCss() {
+    var t = pick(TEMPLATES, LOOK.tpl), f = pick(FONTS, LOOK.font), k = pick(INKS, LOOK.ink);
+    return "--card:" + t.card +
+      ";--card-line:" + t.line +
+      ";--field-line:" + t.fieldLine +
+      ";--ink:" + k.color +
+      ";--fs:" + (LOOK.size / 100) +
+      ";--ck-cols:" + (LOOK.size >= 110 ? 2 : 3) +
+      ";--doc-font:" + f.css + ";";
+  }
+
+  function applyLook() {
+    var t = pick(TEMPLATES, LOOK.tpl), f = pick(FONTS, LOOK.font), k = pick(INKS, LOOK.ink);
+    var root = document.documentElement.style;
+    root.setProperty("--card", t.card);
+    root.setProperty("--card-line", t.line);
+    root.setProperty("--field-line", t.fieldLine);
+    root.setProperty("--ink", k.color);
+    root.setProperty("--fs", String(LOOK.size / 100));
+    root.setProperty("--ck-cols", LOOK.size >= 110 ? "2" : "3");
+    root.setProperty("--slot", t.slot);
+    root.setProperty("--doc-font", f.css);
+    syncLookUI();
+    saveLook();
+  }
+
+  var tplRow = document.getElementById("tplRow");
+  var fontRow = document.getElementById("fontRow");
+  var inkRow = document.getElementById("inkRow");
+  var fsRange = document.getElementById("fsRange");
+  var fsVal = document.getElementById("fsVal");
+
+  function buildLookUI() {
+    tplRow.innerHTML = TEMPLATES.map(function (t) {
+      return '<button type="button" class="tpl" data-tpl="' + t.id + '">' +
+        '<span class="tpl-sw" style="background:' + t.card + ';--sw-line:' + t.line + '"></span>' +
+        "<span>" + t.name + "</span></button>";
+    }).join("");
+
+    fontRow.innerHTML = FONTS.map(function (f) {
+      return '<button type="button" class="opt" data-font="' + f.id + '" style="font-family:' +
+        f.css.replace(/"/g, "&quot;") + '">' + f.name + "</button>";
+    }).join("");
+
+    inkRow.innerHTML = INKS.map(function (k) {
+      return '<button type="button" class="ink" data-ink="' + k.id + '" title="' + k.name +
+        '" aria-label="' + k.name + '" style="background:' + k.color + '"></button>';
+    }).join("");
+
+    fsRange.value = LOOK.size;
+    syncLookUI();
+  }
+
+  function syncLookUI() {
+    if (!tplRow) return;
+    [].forEach.call(tplRow.children, function (b) {
+      b.classList.toggle("on", b.getAttribute("data-tpl") === LOOK.tpl);
+    });
+    [].forEach.call(fontRow.children, function (b) {
+      b.classList.toggle("on", b.getAttribute("data-font") === LOOK.font);
+    });
+    [].forEach.call(inkRow.children, function (b) {
+      b.classList.toggle("on", b.getAttribute("data-ink") === LOOK.ink);
+    });
+    fsVal.textContent = LOOK.size + "%";
+  }
+
+  var setBtn = document.getElementById("setBtn");
+  var lookPanel = document.getElementById("lookPanel");
+
+  function openPanel(on) {
+    lookPanel.hidden = !on;
+    setBtn.setAttribute("aria-expanded", on ? "true" : "false");
+    if (on) hideMbar();
+  }
+
+  setBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    openPanel(lookPanel.hidden);
+  });
+
+  document.getElementById("panelClose").addEventListener("click", function () {
+    openPanel(false);
+  });
+
+  lookPanel.addEventListener("click", function (e) {
+    e.stopPropagation();
+    var t = e.target.closest("[data-tpl]");
+    var f = e.target.closest("[data-font]");
+    var k = e.target.closest("[data-ink]");
+    if (t) { LOOK.tpl = t.getAttribute("data-tpl"); applyLook(); }
+    else if (f) { LOOK.font = f.getAttribute("data-font"); applyLook(); }
+    else if (k) { LOOK.ink = k.getAttribute("data-ink"); applyLook(); }
+  });
+
+  fsRange.addEventListener("input", function () {
+    LOOK.size = parseInt(fsRange.value, 10) || 100;
+    applyLook();
+  });
+
+  /* ---------------- Desmos ---------------- */
+
+  var desmosLayer = document.getElementById("desmosLayer");
+  var desmosFrame = document.getElementById("desmosFrame");
+
+  function openDesmos() {
+    if (!desmosFrame.getAttribute("src") || desmosFrame.getAttribute("src") === "about:blank") {
+      desmosFrame.src = "https://www.desmos.com/calculator";
+    }
+    desmosLayer.hidden = false;
+    document.body.style.overflow = "hidden";
+    openPanel(false);
+  }
+
+  function closeDesmos() {
+    desmosLayer.hidden = true;
+    document.body.style.overflow = "";
+  }
+
+  document.getElementById("desmosBtn").addEventListener("click", openDesmos);
+  document.getElementById("desmosClose").addEventListener("click", closeDesmos);
 
   /* ---------------- 出图：单页 PNG / 长图 ---------------- */
 
@@ -1138,7 +1321,7 @@
       '<foreignObject x="0" y="0" width="' + W + '" height="' + H + '">' +
       '<div xmlns="http://www.w3.org/1999/xhtml" class="doc" style="width:' + W +
       'px;height:' + H + 'px;overflow:hidden;">' +
-      "<style>" + css + "</style>" +
+      "<style>" + css + "\n.doc{" + lookCss() + "}</style>" +
       html +
       "</div></foreignObject></svg>";
 
@@ -1289,6 +1472,10 @@
   }
 
   /* ---------------- 启动 ---------------- */
+
+  loadLook();
+  buildLookUI();
+  applyLook();
 
   load();
   renderPoints();
