@@ -268,12 +268,28 @@
 
   .c-answer .val-box.empty{font-weight:400}
 
+  /* ---------- 数学符号 ---------- */
+
+  .rad{display:inline-block; white-space:nowrap; vertical-align:-.18em; line-height:1.1; margin:0 1px}
+  .rad-sym{display:inline-block; font-size:1.06em}
+  .rad-in{
+    display:inline-block;
+    min-width:1.2em;
+    border-top:0.28mm solid currentColor;
+    padding:.06em .18em 0 .1em;
+    vertical-align:top;
+    line-height:1.25;
+  }
+
+  sup, sub{font-size:.72em; line-height:1}
+
   /* 屏幕控件不打印 */
   .del,
   .slot,
   .thumbs,
-  .ta,
+  .mf,
   .input-line,
   .seg,
+  .mbar,
   .bar{display:none !important}
 }
