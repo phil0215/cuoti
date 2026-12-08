@@ -130,8 +130,8 @@ body{
   min-width:0;
 }
 
-.col.left{flex:0 0 62.5%}
-.col.right{flex:1}
+.col.left{flex:0 0 58%}
+.col.right{flex:1; min-height:0}
 
 /* ================= 卡片 ================= */
 
@@ -148,6 +148,9 @@ body{
   font-weight:700;
   margin:0 0 8px;
   line-height:1.4;
+  display:flex;
+  align-items:center;
+  gap:8px;
 }
 
 .t-orange{color:var(--orange)}
@@ -164,6 +167,11 @@ body{
 }
 
 .c-b{min-width:0}
+
+/* 左右两栏各自撑满，别一栏长一栏短 */
+.c-draft, .c-blank{display:flex; flex-direction:column; flex:1 1 0}
+.c-draft > .c-b, .c-blank > .c-b{flex:1 1 auto; display:flex; flex-direction:column}
+.c-draft .slot, .c-blank .slot{flex:1 1 auto}
 
 /* 图片格 */
 
@@ -254,6 +262,7 @@ body{
   display:grid;
   grid-template-columns:repeat(3, minmax(0, 1fr));
   gap:9px 10px;
+  margin-bottom:8px;
 }
 
 .chk{
@@ -274,7 +283,7 @@ body{
   flex:none;
 }
 
-/* 文本域 */
+/* 输入类 */
 
 .ta{
   display:block;
@@ -296,15 +305,26 @@ body{
 .ta:hover{border-color:#cdbc9c}
 .ta:focus{outline:none; border-color:#b9a276}
 
-.col.right{min-height:0}
+.input-line{
+  display:block;
+  width:100%;
+  background:var(--field);
+  border:1px solid var(--field-line);
+  border-radius:6px;
+  color:var(--ink);
+  font:inherit;
+  font-size:13.5px;
+  padding:8px 10px;
+  transition:border-color .15s ease;
+}
+.input-line::placeholder{color:#bcb4a6}
+.input-line:hover{border-color:#cdbc9c}
+.input-line:focus{outline:none; border-color:#b9a276}
 
-.c-sol{display:flex; flex-direction:column}
-.c-sol .c-b{flex:1; min-height:0; display:flex}
+.c-answer .input-line{font-weight:600; font-size:14.5px}
 
-.c-thought .ta{min-height:54px}
-.c-point .ta{min-height:62px}
-.c-sol .ta{flex:1; min-height:286px; resize:none}
-.c-improve .ta{min-height:60px}
+.c-wrong .ta{min-height:64px}
+.c-improve .ta{min-height:58px}
 
 /* 答案行 */
 
@@ -317,21 +337,40 @@ body{
 
 .c-answer .c-h{margin:0; white-space:nowrap; color:#1a1a1a}
 
-.input-ans{
-  flex:1;
-  min-width:0;
-  background:#fff;
+/* 解法：打字 / 贴图 切换 */
+
+.seg{
+  display:inline-flex;
+  margin-left:auto;
   border:1px solid var(--field-line);
-  border-radius:6px;
-  color:var(--ink);
-  font:inherit;
-  font-size:14px;
-  font-weight:600;
-  padding:7px 10px;
+  border-radius:7px;
+  overflow:hidden;
+  background:#fff;
 }
-.input-ans::placeholder{color:#bcb4a6; font-weight:400}
-.input-ans:hover{border-color:#cdbc9c}
-.input-ans:focus{outline:none; border-color:#b9a276}
+
+.seg button{
+  border:0;
+  background:transparent;
+  font:inherit;
+  font-size:11.5px;
+  font-weight:400;
+  color:#8f8778;
+  padding:2px 10px;
+  cursor:pointer;
+  line-height:1.7;
+}
+
+.seg button.on{background:#efe3ca; color:#4a4136; font-weight:600}
+
+.c-sol{display:flex; flex-direction:column; flex:1 1 auto}
+.c-sol .c-b{flex:1; min-height:0; display:flex; flex-direction:column}
+
+.c-sol .pane{display:none; flex:1; min-height:0}
+.c-sol.mode-text .pane-text{display:flex; flex-direction:column}
+.c-sol.mode-image .pane-image{display:flex; flex-direction:column}
+
+.c-sol .pane .ta{flex:1; min-height:230px; resize:none}
+.c-sol .pane .slot{flex:1; min-height:230px}
 
 /* ================= 底栏 ================= */
 
@@ -381,7 +420,7 @@ body{
   .doc-f input{width:64px}
   .slot{min-height:170px}
   .checks{grid-template-columns:repeat(2, minmax(0, 1fr))}
-  .c-sol .ta{min-height:200px}
+  .c-sol .pane .ta, .c-sol .pane .slot{min-height:180px}
   .bar{max-width:none; padding-left:12px; padding-right:12px}
   .btn{padding:11px 14px; font-size:14px}
   .btn.primary{min-width:0; flex:1.4}
