@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
+<title>Drill · 错题本</title>
+<style>
+  :root{
+    --bg:#ffffff; --fg:#111111; --muted:#70757e;
+    --line:#e6e8eb; --card:#fafafa;
+    --ok:#1a7f4b; --okbg:#eef8f2;
+    --no:#b42318; --nobg:#fdeeed;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b0b0c; --fg:#f1f1f2; --muted:#8d9199;
+      --line:#242428; --card:#141416;
+      --ok:#5ed49a; --okbg:#0f2419;
+      --no:#ff8b80; --nobg:#2a1413;
+    }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{
+    background:var(--bg); color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","HarmonyOS Sans SC",
+      "PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.65; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:720px; margin:0 auto; padding:28px 22px 110px}
+
+  .top{display:flex; align-items:center; justify-content:space-between; margin-bottom:26px}
+  .back{color:var(--muted); text-decoration:none; font-size:14px}
+  .back:hover{color:var(--fg)}
+  .count{color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums}
+
+  .bar{height:2px; background:var(--line); border-radius:2px; overflow:hidden; margin-bottom:32px}
+  .bar i{display:block; height:100%; width:0; background:var(--fg);
+    transition:width .3s ease; border-radius:2px}
+
+  .stem{font-size:18px; line-height:1.75; margin:0 0 26px; font-weight:450; white-space:pre-wrap}
+  .stem .tag{display:inline-block; font-size:11.5px; color:var(--muted);
+    border:1px solid var(--line); border-radius:6px; padding:1px 7px;
+    margin-bottom:10px; letter-spacing:.02em}
+
+  .choices{display:grid; gap:9px}
+  .choice{
+    display:flex; gap:13px; align-items:flex-start; width:100%; text-align:left;
+    padding:14px 16px; border:1px solid var(--line); border-radius:12px;
+    background:var(--card); color:inherit; font:inherit; font-size:15px;
+    line-height:1.6; cursor:pointer;
+    transition:border-color .16s ease, background .16s ease, transform .16s ease;
+  }
+  .choice:hover:not(:disabled){border-color:var(--muted)}
+  .choice:active:not(:disabled){transform:scale(.995)}
+  .choice:disabled{cursor:default}
+  .key{flex:none; width:22px; height:22px; border-radius:7px;
+    border:1px solid var(--line); display:grid; place-items:center;
+    font-size:11.5px; color:var(--muted); margin-top:1px; font-variant-numeric:tabular-nums}
+  .choice.is-ok{border-color:var(--ok); background:var(--okbg)}
+  .choice.is-ok .key{border-color:var(--ok); color:var(--ok)}
+  .choice.is-no{border-color:var(--no); background:var(--nobg)}
+  .choice.is-no .key{border-color:var(--no); color:var(--no)}
+  .choice.dim{opacity:.45}
+
+  .panel{margin-top:22px; border-top:1px solid var(--line); padding-top:18px;
+    display:none; animation:fade .22s ease both}
+  .panel.show{display:block}
+  @keyframes fade{from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:none}}
+  .verdict{font-size:14px; font-weight:500; margin:0 0 10px}
+  .verdict.ok{color:var(--ok)}
+  .verdict.no{color:var(--no)}
+  .explain{font-size:14.5px; color:var(--muted); margin:0; white-space:pre-wrap; line-height:1.75}
+
+  .next{
+    position:fixed; left:0; right:0; bottom:0; padding:14px 22px calc(14px + env(safe-area-inset-bottom));
+    background:linear-gradient(to top, var(--bg) 68%, transparent);
+    display:none;
+  }
+  .next.show{display:block}
+  .next button{
+    display:block; width:100%; max-width:672px; margin:0 auto;
+    padding:15px 18px; border:0; border-radius:12px; background:var(--fg);
+    color:var(--bg); font:inherit; font-size:15px; font-weight:500; cursor:pointer;
+    transition:opacity .16s ease;
+  }
+  .next button:hover{opacity:.86}
+  .done{text-align:center; padding:48px 0}
+  .done h2{font-size:20px; font-weight:600; margin:0 0 8px}
+  .done p{color:var(--muted); font-size:14px; margin:0 0 22px}
+  .done a{display:inline-block; padding:11px 20px; border:1px solid var(--line);
+    border-radius:10px; color:inherit; text-decoration:none; font-size:14px}
+  .done a:hover{border-color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap"></div>
+<div class="next" id="nextWrap"><button id="nextBtn">下一题</button></div>
+
+<script>
+/* ============================================================
+   题目数据 —— 在这里加题就行，别的不用动
+   stem     题干（纯文本，\n 换行）
+   tag      右上角小标签，可留空
+   choices  选项文字数组
+   answer   正确选项的下标（0=A, 1=B, 2=C, 3=D …）
+   explain  解析（可留空）
+   ============================================================ */
+const QUESTIONS = [
+  {
+    tag: "SAT Math · Algebra",
+    stem: "If 3x − 7 = 2x + 5, what is the value of x?",
+    choices: ["−12", "−2", "12", "2"],
+    answer: 2,
+    explain: "两边同时减去 2x：x − 7 = 5。两边再加 7：x = 12。"
+  },
+  {
+    tag: "SAT Math · Geometry",
+    stem: "A right triangle has legs of length 6 and 8. What is the length of the hypotenuse?",
+    choices: ["10", "12", "14", "√48"],
+    answer: 0,
+    explain: "勾股定理：6² + 8² = 36 + 64 = 100，所以斜边 = √100 = 10。"
+  },
+  {
+    tag: "SAT Reading · Vocabulary",
+    stem: "占位题：把这句话换成你自己的错题题干。",
+    choices: ["选项 A", "选项 B", "选项 C", "选项 D"],
+    answer: 1,
+    explain: "占位解析。点一下选项就会看到这个面板，样式和逻辑都可以直接改。"
+  }
+];
+
+/* ---------------- 以下不用改 ---------------- */
+const wrap     = document.getElementById('wrap');
+const nextWrap = document.getElementById('nextWrap');
+const nextBtn  = document.getElementById('nextBtn');
+const KEYS = ['A','B','C','D','E','F'];
+let idx = 0, answered = false;
+
+function esc(s){
+  return String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+}
+
+function render(){
+  if (idx >= QUESTIONS.length) return finish();
+  const q = QUESTIONS[idx];
+  answered = false;
+  nextWrap.classList.remove('show');
+
+  const pct = Math.round((idx / QUESTIONS.length) * 100);
+  const tagHTML = q.tag ? `<span class="tag">${esc(q.tag)}</span><br>` : '';
+
+  wrap.innerHTML = `
+    <div class="top">
+      <a class="back" href="index.html">← 错题本</a>
+      <span class="count">${idx + 1} / ${QUESTIONS.length}</span>
+    </div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <p class="stem">${tagHTML}${esc(q.stem)}</p>
+    <div class="choices" id="choices"></div>
+    <div class="panel" id="panel">
+      <p class="verdict" id="verdict"></p>
+      <p class="explain" id="explain"></p>
+    </div>`;
+
+  const box = document.getElementById('choices');
+  q.choices.forEach((text, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.type = 'button';
+    btn.innerHTML = `<span class="key">${KEYS[i]}</span><span>${esc(text)}</span>`;
+    btn.addEventListener('click', () => pick(i));
+    box.appendChild(btn);
+  });
+  window.scrollTo({ top: 0 });
+}
+
+function pick(i){
+  if (answered) return;
+  answered = true;
+  const q = QUESTIONS[idx];
+  const btns = [...document.querySelectorAll('.choice')];
+
+  btns.forEach((b, n) => {
+    b.disabled = true;
+    if (n === q.answer) b.classList.add('is-ok');
+    else if (n === i)   b.classList.add('is-no');
+    else                b.classList.add('dim');
+  });
+
+  const right = i === q.answer;
+  const v = document.getElementById('verdict');
+  v.textContent = right ? '答对了' : `答错了，正确答案是 ${KEYS[q.answer]}`;
+  v.className = 'verdict ' + (right ? 'ok' : 'no');
+  document.getElementById('explain').textContent = q.explain || '';
+  document.getElementById('panel').classList.add('show');
+
+  document.querySelector('.bar i').style.width = Math.round(((idx + 1) / QUESTIONS.length) * 100) + '%';
+  nextBtn.textContent = (idx === QUESTIONS.length - 1) ? '看结果' : '下一题';
+  nextWrap.classList.add('show');
+}
+
+function next(){ idx++; render(); }
+
+function finish(){
+  wrap.innerHTML = `
+    <div class="top"><a class="back" href="index.html">← 错题本</a></div>
+    <div class="done">
+      <h2>这一组做完了</h2>
+      <p>共 ${QUESTIONS.length} 题</p>
+      <a href="drill.html">再来一遍</a>
+    </div>`;
+  nextWrap.classList.remove('show');
+}
+
+nextBtn.addEventListener('click', next);
+document.addEventListener('keydown', e => {
+  if (!answered && /^[1-6]$/.test(e.key)) {
+    const n = +e.key - 1;
+    if (n < QUESTIONS[idx].choices.length) pick(n);
+  } else if (answered && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault(); next();
+  }
+});
+
+render();
+</script>
+</body>
+</html>
