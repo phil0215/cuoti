@@ -200,6 +200,17 @@
       t.appendChild(del);
       box.appendChild(t);
     });
+
+    var limit = FORM.maxImages || 3;
+    if (list.length && list.length < limit) {
+      var add = document.createElement("button");
+      add.type = "button";
+      add.className = "thumb-add";
+      add.textContent = "＋";
+      add.setAttribute("data-add", card.id + ":" + parts[1]);
+      add.setAttribute("aria-label", "再加一张图");
+      box.appendChild(add);
+    }
   }
 
   /* ---------------- 生成页面 ---------------- */
@@ -415,6 +426,14 @@
         renderAll();
         save();
       }
+      return;
+    }
+
+    var add = e.target.closest(".thumb-add");
+    if (add) {
+      pendingSlot = add.getAttribute("data-add");
+      activeSlot = pendingSlot;
+      fileInput.click();
       return;
     }
 
