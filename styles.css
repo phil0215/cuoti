@@ -285,25 +285,84 @@ body{
 
 /* 输入类 */
 
-.ta{
-  display:block;
-  width:100%;
+/* 打字格（支持数学符号） */
+
+.mf{
   background:var(--field);
   border:1px solid var(--field-line);
   border-radius:6px;
   color:var(--ink);
   font:inherit;
   font-size:13.5px;
-  line-height:1.6;
+  line-height:1.75;
   padding:8px 10px;
-  resize:vertical;
-  overflow:hidden;
+  min-height:58px;
+  outline:none;
+  white-space:pre-wrap;
+  word-break:break-word;
+  overflow-wrap:anywhere;
+  cursor:text;
   transition:border-color .15s ease;
 }
 
-.ta::placeholder{color:#bcb4a6}
-.ta:hover{border-color:#cdbc9c}
-.ta:focus{outline:none; border-color:#b9a276}
+.mf:hover{border-color:#cdbc9c}
+.mf:focus{border-color:#b9a276}
+.mf:empty::before{content:attr(data-ph); color:#bcb4a6; pointer-events:none}
+
+.mf-fill{flex:1; min-height:230px}
+.mf-line{min-height:0; padding:5px 10px; font-weight:600; font-size:14.5px}
+
+/* 根号 */
+
+.rad{display:inline-block; white-space:nowrap; vertical-align:-.18em; line-height:1.1; margin:0 1px}
+.rad-sym{display:inline-block; font-size:1.06em}
+.rad-in{
+  display:inline-block;
+  min-width:1.2em;
+  border-top:1.3px solid currentColor;
+  padding:.06em .18em 0 .1em;
+  vertical-align:top;
+  line-height:1.25;
+}
+
+sup, sub{font-size:.72em; line-height:1}
+
+/* 数学工具条 */
+
+.mbar{
+  position:fixed;
+  z-index:60;
+  left:50%;
+  transform:translateX(-50%);
+  bottom:96px;
+  display:flex;
+  align-items:center;
+  gap:1px;
+  max-width:calc(100vw - 24px);
+  overflow-x:auto;
+  padding:4px 6px;
+  background:rgba(255,255,255,.97);
+  border:1px solid #e3d6bc;
+  border-radius:12px;
+  box-shadow:0 10px 28px rgba(60,45,20,.16), 0 1px 2px rgba(60,45,20,.08);
+  -webkit-backdrop-filter:blur(10px);
+  backdrop-filter:blur(10px);
+}
+.mbar[hidden]{display:none}
+.mbar button{
+  border:0;
+  background:transparent;
+  color:#5c5346;
+  font:inherit;
+  font-size:13px;
+  line-height:1;
+  padding:7px 8px;
+  border-radius:6px;
+  cursor:pointer;
+}
+.mbar button:hover{background:#f2e9d6; color:#8a5a1d}
+.mbar button:active{background:#e9dcc2}
+.mbar-sp{width:1px; height:16px; background:#e6dac0; margin:0 3px}
 
 .input-line{
   display:block;
@@ -321,10 +380,10 @@ body{
 .input-line:hover{border-color:#cdbc9c}
 .input-line:focus{outline:none; border-color:#b9a276}
 
-.c-answer .input-line{font-weight:600; font-size:14.5px}
+.c-answer .c-b{flex:1; min-width:0}
 
-.c-wrong .ta{min-height:64px}
-.c-improve .ta{min-height:58px}
+.c-wrong .mf{min-height:64px}
+.c-improve .mf{min-height:58px}
 
 /* 答案行 */
 
@@ -369,7 +428,7 @@ body{
 .c-sol.mode-text .pane-text{display:flex; flex-direction:column}
 .c-sol.mode-image .pane-image{display:flex; flex-direction:column}
 
-.c-sol .pane .ta{flex:1; min-height:230px; resize:none}
+.c-sol .pane .mf{flex:1; min-height:230px}
 .c-sol .pane .slot{flex:1; min-height:230px}
 
 /* ================= 底栏 ================= */
@@ -420,7 +479,7 @@ body{
   .doc-f input{width:64px}
   .slot{min-height:170px}
   .checks{grid-template-columns:repeat(2, minmax(0, 1fr))}
-  .c-sol .pane .ta, .c-sol .pane .slot{min-height:180px}
+  .c-sol .pane .mf, .c-sol .pane .slot{min-height:180px}
   .bar{max-width:none; padding-left:12px; padding-right:12px}
   .btn{padding:11px 14px; font-size:14px}
   .btn.primary{min-width:0; flex:1.4}
