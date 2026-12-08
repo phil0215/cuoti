@@ -1080,18 +1080,39 @@
     });
   }
 
+  /* 把 blob: 图片换成 data:，否则 SVG 画布里读不到（跨源被拦） */
+  function inlineImages(root) {
+    var imgs = Array.prototype.slice.call(root.querySelectorAll("img"));
+    return Promise.all(imgs.map(function (im) {
+      var src = im.getAttribute("src") || "";
+      if (!/^blob:/.test(src)) return Promise.resolve();
+      return fetch(src)
+        .then(function (r) { return r.blob(); })
+        .then(function (bl) {
+          return new Promise(function (res) {
+            var fr = new FileReader();
+            fr.onload = function () { im.setAttribute("src", fr.result); res(); };
+            fr.onerror = function () { res(); };
+            fr.readAsDataURL(bl);
+          });
+        })
+        .catch(function () {});
+    }));
+  }
+
   function collectPages() {
     buildPrint();
     var root = document.getElementById("print-root");
     root.classList.add("measuring");
 
-    var imgs = Array.prototype.slice.call(root.querySelectorAll("img"));
-    var waits = imgs.map(function (im) {
-      if (im.complete && im.naturalWidth) return Promise.resolve();
-      return new Promise(function (r) { im.onload = r; im.onerror = r; });
-    });
-
-    return Promise.all(waits).then(function () {
+    return inlineImages(root).then(function () {
+      var imgs = Array.prototype.slice.call(root.querySelectorAll("img"));
+      var waits = imgs.map(function (im) {
+        if (im.complete && im.naturalWidth) return Promise.resolve();
+        return new Promise(function (r) { im.onload = r; im.onerror = r; });
+      });
+      return Promise.all(waits);
+    }).then(function () {
       var sheets = Array.prototype.slice.call(root.querySelectorAll(".sheet"));
       var pages = sheets.map(function (sh) {
         var h = Math.max(sh.getBoundingClientRect().height, A4H - PAD * 2);
