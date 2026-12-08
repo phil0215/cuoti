@@ -282,9 +282,14 @@ body{
 .ta:hover{border-color:#cdbc9c}
 .ta:focus{outline:none; border-color:#b9a276}
 
+.col.right{min-height:0}
+
+.c-sol{display:flex; flex-direction:column}
+.c-sol .c-b{flex:1; min-height:0; display:flex}
+
 .c-thought .ta{min-height:54px}
 .c-point .ta{min-height:62px}
-.c-sol .ta{min-height:286px}
+.c-sol .ta{flex:1; min-height:286px; resize:none}
 .c-improve .ta{min-height:60px}
 
 /* 答案行 */
