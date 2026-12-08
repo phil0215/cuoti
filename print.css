@@ -84,7 +84,7 @@
     min-height:0;
   }
 
-  .col.left{flex:0 0 62.5%}
+  .col.left{flex:0 0 58%}
   .col.right{flex:1 1 auto}
 
   /* ---------- 卡片 ---------- */
@@ -104,6 +104,7 @@
     font-weight:700;
     margin:0 0 1.6mm;
     line-height:1.35;
+    display:block;
   }
 
   .t-orange{color:#b45309}
@@ -121,17 +122,22 @@
 
   .c-b{min-width:0; min-height:0}
 
-  /* 两张贴图卡自适应剩余高度 */
-  .c-q, .c-blank{flex:1 1 0; display:flex; flex-direction:column}
-  .c-q > .c-b,
+  /* 两块贴图卡平分左栏剩余高度 */
+  .c-draft, .c-blank{flex:1 1 0; display:flex; flex-direction:column}
+  .c-draft > .c-b,
   .c-blank > .c-b{flex:1; min-height:0; position:relative; overflow:hidden}
 
-  .c-reason, .c-thought{flex:0 0 auto}
+  .c-wrong{flex:0 0 auto}
 
-  .c-point{flex:0 0 auto}
+  .c-point, .c-reason, .c-improve, .c-answer{flex:0 0 auto}
   .c-sol{flex:1 1 auto; display:flex; flex-direction:column}
-  .c-sol > .c-b{flex:1; min-height:0}
-  .c-answer, .c-improve{flex:0 0 auto}
+  .c-sol > .c-b{flex:1; min-height:0; position:relative}
+
+  /* 文字类的格子留出书写高度，别缩成一条 */
+  .c-wrong .val-box{min-height:13mm}
+  .c-improve .val-box{min-height:18mm}
+  .c-sol > .c-b{display:flex; flex-direction:column}
+  .c-sol .val-box{flex:1; min-height:0; overflow:hidden; padding:2mm 2.5mm}
 
   /* ---------- 图片 ---------- */
 
@@ -180,6 +186,7 @@
     display:grid;
     grid-template-columns:repeat(3, 1fr);
     gap:1.8mm 2mm;
+    margin-bottom:1.8mm;
   }
 
   .ck{
@@ -212,6 +219,11 @@
     color:#c53030;
   }
 
+  .other{
+    font-size:8.5pt;
+    color:#2f2f2f;
+  }
+
   /* ---------- 文字 ---------- */
 
   .val{
@@ -223,7 +235,20 @@
 
   .val.empty{color:#c2b9a7}
 
-  /* ---------- 答案 ---------- */
+  .val-box{
+    border:0.25mm solid #e3d6bc;
+    background:#fff;
+    border-radius:1mm;
+    padding:1mm 2mm;
+    font-size:9.5pt;
+    line-height:1.65;
+    white-space:pre-wrap;
+    word-break:break-word;
+  }
+
+  .val-box.empty{color:#c2b9a7}
+
+  /* ---------- 答案行 ---------- */
 
   .c-answer{
     display:flex;
@@ -234,24 +259,21 @@
 
   .c-answer .c-h{margin:0; white-space:nowrap; color:#1a1a1a; font-size:9.5pt}
 
-  .val-ans{
+  .c-answer .val-box{
     flex:1;
     min-width:0;
-    border:0.25mm solid #e3d6bc;
-    background:#fff;
-    border-radius:1mm;
-    padding:1mm 2mm;
     font-size:10pt;
     font-weight:600;
   }
 
-  .val-ans.empty{color:#c2b9a7; font-weight:400}
+  .c-answer .val-box.empty{font-weight:400}
 
   /* 屏幕控件不打印 */
   .del,
   .slot,
   .thumbs,
   .ta,
-  .input-ans,
+  .input-line,
+  .seg,
   .bar{display:none !important}
 }
