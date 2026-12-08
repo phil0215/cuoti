@@ -1,10 +1,312 @@
 /* ============================================================
-   打印 / 导出 PDF
-   A4 竖版，一页一张错题卡。屏幕上不生效。
-   注意：卡片底色是米色，打印面板里要勾上「背景图形」才会印出来
+   导出版式（打印 / 出图共用）
+   .doc 是容器，A4 竖版，一页一张错题卡。
+   屏幕打印：勾上「背景图形」，否则米色卡片底印不出来
    ============================================================ */
 
 #print-root{display:none}
+
+/* 出图前在屏幕外量一次高度 */
+#print-root.measuring{
+  display:block;
+  position:fixed;
+  left:-10000px;
+  top:0;
+  width:794px;
+}
+
+.doc{
+  box-sizing:border-box;
+  width:794px;                 /* A4 @96dpi */
+  padding:10mm;
+  background:#fff;
+  color:#1a1a1a;
+  font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", "HarmonyOS Sans SC",
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size:9.5pt;
+  line-height:1.6;
+  -webkit-print-color-adjust:exact;
+  print-color-adjust:exact;
+}
+
+.doc .sheet{
+  box-sizing:border-box;
+  width:100%;
+  height:auto;
+  min-height:274mm;
+  display:flex;
+  flex-direction:column;
+  margin:0;
+  padding:0;
+  border-radius:0;
+  box-shadow:none;
+  background:transparent;
+  color:#1a1a1a;
+}
+
+.doc .sheet + .sheet{
+  break-before:page;
+  page-break-before:always;
+}
+
+/* ---------- 页头 ---------- */
+
+.doc .doc-head{
+  display:flex;
+  gap:16mm;
+  margin:0 0 4mm;
+  font-size:11.5pt;
+  font-weight:700;
+}
+
+.doc .doc-f{display:flex; align-items:baseline; gap:2mm}
+
+.doc .doc-v{
+  display:inline-block;
+  min-width:14mm;
+  border-bottom:0.3mm solid #222;
+  padding:0 2mm 0.6mm;
+}
+
+/* ---------- 两栏 ---------- */
+
+.doc .cols{
+  display:flex;
+  gap:4mm;
+  flex:1;
+  min-height:0;
+  align-items:stretch;
+}
+
+.doc .col{
+  display:flex;
+  flex-direction:column;
+  gap:3mm;
+  min-width:0;
+  min-height:0;
+}
+
+.doc .col.left{flex:0 0 58%}
+.doc .col.right{flex:1 1 auto}
+
+/* ---------- 卡片 ---------- */
+
+.doc .c{
+  background:#fdf6e7;
+  border:0.3mm solid #dcc9a6;
+  border-radius:2mm;
+  padding:2mm 2.5mm 2.5mm;
+  min-width:0;
+  min-height:0;
+  break-inside:avoid;
+}
+
+.doc .c-h{
+  font-size:9pt;
+  font-weight:700;
+  margin:0 0 1.6mm;
+  line-height:1.35;
+  display:block;
+}
+
+.doc .t-orange{color:#b45309}
+.doc .t-red{color:#c53030}
+.doc .t-purple{color:#6b46c1}
+.doc .t-blue{color:#1b4f9c}
+.doc .t-green{color:#2f7a52}
+
+.doc .t-note{
+  color:#a29b8d;
+  font-weight:400;
+  font-size:8pt;
+  font-style:normal;
+}
+
+.doc .c-b{min-width:0; min-height:0}
+
+.doc .c-draft,
+.doc .c-blank{flex:1 1 0; display:flex; flex-direction:column}
+
+.doc .c-draft > .c-b,
+.doc .c-blank > .c-b{flex:1; min-height:0; position:relative; overflow:hidden}
+
+.doc .c-wrong{flex:0 0 auto}
+
+.doc .c-point,
+.doc .c-reason,
+.doc .c-improve,
+.doc .c-answer{flex:0 0 auto}
+
+.doc .c-sol{flex:1 1 auto; display:flex; flex-direction:column}
+.doc .c-sol > .c-b{flex:1; min-height:0; position:relative}
+
+.doc .c-wrong .val-box{min-height:13mm}
+.doc .c-improve .val-box{min-height:18mm}
+.doc .c-sol > .c-b{display:flex; flex-direction:column}
+.doc .c-sol .val-box{flex:1; min-height:0; overflow:hidden; padding:2mm 2.5mm}
+
+/* ---------- 图片 ---------- */
+
+.doc .imgs{
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:2mm;
+  min-height:0;
+}
+
+.doc .imgs img{
+  display:block;
+  max-width:100%;
+  max-height:100%;
+  width:auto;
+  height:auto;
+  object-fit:contain;
+  border:0.25mm solid #e0d2b6;
+  border-radius:1mm;
+  background:#fff;
+}
+
+.doc .imgs.multi{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  align-content:center;
+  justify-items:center;
+}
+
+/* 导出态不显示输入占位提示 */
+.doc .mf:empty::before{content:none}
+.doc .imgs .slot{display:none}
+
+.doc .ph{
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:transparent;      /* 导出态不打印“未贴图”提示 */
+  font-size:8.5pt;
+}
+
+/* ---------- 死因 ---------- */
+
+.doc .checks{
+  display:grid;
+  grid-template-columns:repeat(3, 1fr);
+  gap:1.8mm 2mm;
+  margin-bottom:1.8mm;
+}
+
+.doc .ck{
+  display:flex;
+  align-items:center;
+  gap:1.4mm;
+  font-size:8.5pt;
+  line-height:1.2;
+  color:#2f2f2f;
+}
+
+.doc .bx{
+  flex:none;
+  width:2.7mm;
+  height:2.7mm;
+  border:0.3mm solid #3f3f3f;
+  border-radius:0.4mm;
+  position:relative;
+  display:inline-block;
+}
+
+.doc .bx.on::after{
+  content:"✓";
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform:translate(-50%, -54%);
+  font-size:7.5pt;
+  line-height:1;
+  color:#c53030;
+}
+
+.doc .other{
+  font-size:8.5pt;
+  color:#2f2f2f;
+}
+
+/* ---------- 文字 ---------- */
+
+.doc .val{
+  font-size:9pt;
+  line-height:1.65;
+  white-space:pre-wrap;
+  word-break:break-word;
+}
+
+.doc .val.empty{color:#c2b9a7}
+
+.doc .val-box{
+  border:0.25mm solid #e3d6bc;
+  background:#fff;
+  border-radius:1mm;
+  padding:1mm 2mm;
+  font-size:9.5pt;
+  line-height:1.65;
+  white-space:pre-wrap;
+  word-break:break-word;
+}
+
+.doc .val-box.empty{color:transparent}
+
+/* ---------- 答案行 ---------- */
+
+.doc .c-answer{
+  display:flex;
+  align-items:center;
+  gap:3mm;
+  padding:2mm 2.5mm;
+}
+
+.doc .c-answer .c-h{margin:0; white-space:nowrap; color:#1a1a1a; font-size:9.5pt}
+
+.doc .c-answer .val-box{
+  flex:1;
+  min-width:0;
+  font-size:10pt;
+  font-weight:600;
+}
+
+.doc .c-answer .val-box.empty{font-weight:400}
+
+/* ---------- 数学符号 ---------- */
+
+.doc .rad{display:inline-block; white-space:nowrap; vertical-align:-.18em; line-height:1.1; margin:0 1px}
+.doc .rad-sym{display:inline-block; font-size:1.06em}
+.doc .rad-in{
+  display:inline-block;
+  min-width:1.2em;
+  border-top:0.28mm solid currentColor;
+  padding:.06em .18em 0 .1em;
+  vertical-align:top;
+  line-height:1.25;
+}
+
+.doc sup, .doc sub{font-size:.72em; line-height:1}
+
+/* ---------- 屏幕上的控件不参与导出 ---------- */
+
+.doc .del,
+.doc .slot,
+.doc .thumbs,
+.doc .mf,
+.doc .input-line,
+.doc .seg,
+.doc .mbar,
+.doc .bar{display:none !important}
+
+/* ============================================================
+   打印
+   ============================================================ */
 
 @media print{
   @page{
@@ -20,276 +322,10 @@
 
   body > *:not(#print-root){display:none !important}
   #print-root{display:block !important}
+  #print-root.measuring{display:block !important; position:static; left:auto; width:auto}
 
-  .sheet{
-    box-sizing:border-box;
-    width:100%;
-    height:auto;
-    min-height:274mm;
-    display:flex;
-    flex-direction:column;
-    margin:0;
-    padding:0;
-    border-radius:0;
-    box-shadow:none;
-    background:#fff;
-    color:#1a1a1a;
-    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", "HarmonyOS Sans SC",
-      "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-    font-size:9.5pt;
-    line-height:1.6;
-    -webkit-print-color-adjust:exact;
-    print-color-adjust:exact;
-  }
-
-  .sheet + .sheet{
-    break-before:page;
-    page-break-before:always;
-  }
-
-  /* ---------- 页头 ---------- */
-
-  .doc-head{
-    display:flex;
-    gap:16mm;
-    margin:0 0 4mm;
-    font-size:11.5pt;
-    font-weight:700;
-  }
-
-  .doc-f{display:flex; align-items:baseline; gap:2mm}
-
-  .doc-v{
-    display:inline-block;
-    min-width:14mm;
-    border-bottom:0.3mm solid #222;
-    padding:0 2mm 0.6mm;
-  }
-
-  /* ---------- 两栏 ---------- */
-
-  .cols{
-    display:flex;
-    gap:4mm;
-    flex:1;
-    min-height:0;
-    align-items:stretch;
-  }
-
-  .col{
-    display:flex;
-    flex-direction:column;
-    gap:3mm;
-    min-width:0;
-    min-height:0;
-  }
-
-  .col.left{flex:0 0 58%}
-  .col.right{flex:1 1 auto}
-
-  /* ---------- 卡片 ---------- */
-
-  .c{
-    background:#fdf6e7;
-    border:0.3mm solid #dcc9a6;
-    border-radius:2mm;
-    padding:2mm 2.5mm 2.5mm;
-    min-width:0;
-    min-height:0;
-    break-inside:avoid;
-  }
-
-  .c-h{
-    font-size:9pt;
-    font-weight:700;
-    margin:0 0 1.6mm;
-    line-height:1.35;
-    display:block;
-  }
-
-  .t-orange{color:#b45309}
-  .t-red{color:#c53030}
-  .t-purple{color:#6b46c1}
-  .t-blue{color:#1b4f9c}
-  .t-green{color:#2f7a52}
-
-  .t-note{
-    color:#a29b8d;
-    font-weight:400;
-    font-size:8pt;
-    font-style:normal;
-  }
-
-  .c-b{min-width:0; min-height:0}
-
-  /* 两块贴图卡平分左栏剩余高度 */
-  .c-draft, .c-blank{flex:1 1 0; display:flex; flex-direction:column}
-  .c-draft > .c-b,
-  .c-blank > .c-b{flex:1; min-height:0; position:relative; overflow:hidden}
-
-  .c-wrong{flex:0 0 auto}
-
-  .c-point, .c-reason, .c-improve, .c-answer{flex:0 0 auto}
-  .c-sol{flex:1 1 auto; display:flex; flex-direction:column}
-  .c-sol > .c-b{flex:1; min-height:0; position:relative}
-
-  /* 文字类的格子留出书写高度，别缩成一条 */
-  .c-wrong .val-box{min-height:13mm}
-  .c-improve .val-box{min-height:18mm}
-  .c-sol > .c-b{display:flex; flex-direction:column}
-  .c-sol .val-box{flex:1; min-height:0; overflow:hidden; padding:2mm 2.5mm}
-
-  /* ---------- 图片 ---------- */
-
-  .imgs{
-    position:absolute;
-    inset:0;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    gap:2mm;
-    min-height:0;
-  }
-
-  .imgs img{
-    display:block;
-    max-width:100%;
-    max-height:100%;
+  .doc{
     width:auto;
-    height:auto;
-    object-fit:contain;
-    border:0.25mm solid #e0d2b6;
-    border-radius:1mm;
-    background:#fff;
+    padding:0;
   }
-
-  .imgs.multi{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    align-content:center;
-    justify-items:center;
-  }
-
-  .ph{
-    position:absolute;
-    inset:0;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    color:#c2b9a7;
-    font-size:8.5pt;
-  }
-
-  /* ---------- 死因 ---------- */
-
-  .checks{
-    display:grid;
-    grid-template-columns:repeat(3, 1fr);
-    gap:1.8mm 2mm;
-    margin-bottom:1.8mm;
-  }
-
-  .ck{
-    display:flex;
-    align-items:center;
-    gap:1.4mm;
-    font-size:8.5pt;
-    line-height:1.2;
-    color:#2f2f2f;
-  }
-
-  .bx{
-    flex:none;
-    width:2.7mm;
-    height:2.7mm;
-    border:0.3mm solid #3f3f3f;
-    border-radius:0.4mm;
-    position:relative;
-    display:inline-block;
-  }
-
-  .bx.on::after{
-    content:"✓";
-    position:absolute;
-    left:50%;
-    top:50%;
-    transform:translate(-50%, -54%);
-    font-size:7.5pt;
-    line-height:1;
-    color:#c53030;
-  }
-
-  .other{
-    font-size:8.5pt;
-    color:#2f2f2f;
-  }
-
-  /* ---------- 文字 ---------- */
-
-  .val{
-    font-size:9pt;
-    line-height:1.65;
-    white-space:pre-wrap;
-    word-break:break-word;
-  }
-
-  .val.empty{color:#c2b9a7}
-
-  .val-box{
-    border:0.25mm solid #e3d6bc;
-    background:#fff;
-    border-radius:1mm;
-    padding:1mm 2mm;
-    font-size:9.5pt;
-    line-height:1.65;
-    white-space:pre-wrap;
-    word-break:break-word;
-  }
-
-  .val-box.empty{color:#c2b9a7}
-
-  /* ---------- 答案行 ---------- */
-
-  .c-answer{
-    display:flex;
-    align-items:center;
-    gap:3mm;
-    padding:2mm 2.5mm;
-  }
-
-  .c-answer .c-h{margin:0; white-space:nowrap; color:#1a1a1a; font-size:9.5pt}
-
-  .c-answer .val-box{
-    flex:1;
-    min-width:0;
-    font-size:10pt;
-    font-weight:600;
-  }
-
-  .c-answer .val-box.empty{font-weight:400}
-
-  /* ---------- 数学符号 ---------- */
-
-  .rad{display:inline-block; white-space:nowrap; vertical-align:-.18em; line-height:1.1; margin:0 1px}
-  .rad-sym{display:inline-block; font-size:1.06em}
-  .rad-in{
-    display:inline-block;
-    min-width:1.2em;
-    border-top:0.28mm solid currentColor;
-    padding:.06em .18em 0 .1em;
-    vertical-align:top;
-    line-height:1.25;
-  }
-
-  sup, sub{font-size:.72em; line-height:1}
-
-  /* 屏幕控件不打印 */
-  .del,
-  .slot,
-  .thumbs,
-  .mf,
-  .input-line,
-  .seg,
-  .mbar,
-  .bar{display:none !important}
 }
