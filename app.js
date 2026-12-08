@@ -1,14 +1,17 @@
 /* ============================================================
-   错题卡 —— 填写 + 导出 PDF
-   改文案 / 死因选项请动 config.js，这个文件是逻辑
+   错题卡 —— 8 个模块，填写 + 导出 A4 PDF
+   改文案 / 死因 / 考点库请动 config.js
    ============================================================ */
 
 (function () {
   "use strict";
 
-  var STORE = "cuoti:card:v3";
+  var STORE = "cuoti:card:v4";
   var MAX_SIDE = 1400;
   var JPEG_Q = 0.85;
+
+  var TEXT_KEYS = ["point", "solution", "improve", "answer", "wrong", "reasonOther"];
+  var IMG_KEYS = ["draft", "blank", "solution"];
 
   var state = null;
   var pendingSlot = null;
@@ -19,7 +22,7 @@
   var pages = document.getElementById("pages");
   var fileInput = document.getElementById("fileInput");
 
-  /* ---------------- 小工具 ---------------- */
+  /* ---------------- 工具 ---------------- */
 
   function esc(s) {
     return String(s == null ? "" : s)
@@ -41,9 +44,10 @@
   function emptyCard() {
     return {
       id: uid(),
-      images: { question: [], blank: [] },
+      images: { draft: [], blank: [], solution: [] },
       reasons: [],
-      text: { thought: "", point: "", solution: "", answer: "", improve: "" }
+      solMode: "text",
+      text: { point: "", solution: "", improve: "", answer: "", wrong: "", reasonOther: "" }
     };
   }
 
@@ -61,14 +65,16 @@
         if (d && d.cards && d.cards.length) {
           state = d;
           state.cards.forEach(function (c) {
-            c.images = c.images || { question: [], blank: [] };
-            c.images.question = c.images.question || [];
-            c.images.blank = c.images.blank || [];
-            c.reasons = c.reasons || [];
+            c.images = c.images || {};
+            IMG_KEYS.forEach(function (k) {
+              c.images[k] = Array.isArray(c.images[k]) ? c.images[k] : [];
+            });
             c.text = c.text || {};
-            ["thought", "point", "solution", "answer", "improve"].forEach(function (k) {
+            TEXT_KEYS.forEach(function (k) {
               if (typeof c.text[k] !== "string") c.text[k] = "";
             });
+            c.reasons = Array.isArray(c.reasons) ? c.reasons : [];
+            if (c.solMode !== "image") c.solMode = "text";
           });
           return;
         }
@@ -223,6 +229,11 @@
       "</div>";
   }
 
+  function taHTML(card, key, hint) {
+    return '<textarea class="ta" data-text="' + card.id + ":" + key +
+      '" placeholder="' + esc(hint) + '">' + esc(card.text[key]) + "</textarea>";
+  }
+
   function sheetHTML(card, i) {
     var L = FORM.labels;
     var H = FORM.hints;
@@ -234,51 +245,55 @@
       : '<span class="doc-f"><span class="doc-k">Grade:</span><span class="doc-v" data-sync="grade">' + esc(state.grade) + "</span></span>" +
         '<span class="doc-f"><span class="doc-k">Unit:</span><span class="doc-v" data-sync="unit">' + esc(state.unit) + "</span></span>";
 
-    var qCard = '<div class="c c-q">' +
-      '<div class="c-h"><span class="t-orange">' + esc(L.question[0]) + '</span> <i class="t-note">' + esc(L.question[1]) + "</i></div>" +
-      '<div class="c-b">' + slotHTML(card, "question", H.question) + "</div>" +
-      "</div>";
+    var draft = '<div class="c c-draft">' +
+      '<div class="c-h"><span class="t-orange">' + esc(L.draft[0]) + '</span> <i class="t-note">' + esc(L.draft[1]) + "</i></div>" +
+      '<div class="c-b">' + slotHTML(card, "draft", H.draft) + "</div></div>";
 
-    var reasonCard = '<div class="c c-reason">' +
-      '<div class="c-h"><span class="t-red">' + esc(L.reason) + "</span></div>" +
-      '<div class="c-b"><div class="checks">' +
-      FORM.reasons.map(function (r) {
-        var on = card.reasons.indexOf(r) >= 0;
-        return '<label class="chk"><input type="checkbox" data-reason="' + cid + '" value="' + esc(r) + '"' +
-          (on ? " checked" : "") + "><span>" + esc(r) + "</span></label>";
-      }).join("") +
-      "</div></div></div>";
+    var wrong = '<div class="c c-wrong">' +
+      '<div class="c-h"><span class="t-purple">' + esc(L.wrong) + "</span></div>" +
+      '<div class="c-b">' + taHTML(card, "wrong", H.wrong) + "</div></div>";
 
-    var thoughtCard = '<div class="c c-thought">' +
-      '<div class="c-h"><span class="t-purple">' + esc(L.thought) + "</span></div>" +
-      '<div class="c-b"><textarea class="ta" data-text="' + cid + ':thought" placeholder="' + esc(H.thought) + '">' +
-      esc(card.text.thought) + "</textarea></div></div>";
-
-    var blankCard = '<div class="c c-blank">' +
+    var blank = '<div class="c c-blank">' +
       '<div class="c-h"><span class="t-orange">' + esc(L.blank[0]) + '</span> <i class="t-note">' + esc(L.blank[1]) + "</i></div>" +
-      '<div class="c-b">' + slotHTML(card, "blank", H.blank) + "</div>" +
-      "</div>";
+      '<div class="c-b">' + slotHTML(card, "blank", H.blank) + "</div></div>";
 
-    var pointCard = '<div class="c c-point">' +
+    var point = '<div class="c c-point">' +
       '<div class="c-h"><span class="t-blue">' + esc(L.point) + "</span></div>" +
-      '<div class="c-b"><textarea class="ta" data-text="' + cid + ':point" placeholder="' + esc(H.point) + '">' +
-      esc(card.text.point) + "</textarea></div></div>";
+      '<div class="c-b"><input class="input-line" list="pointList" data-text="' + cid + ':point"' +
+      ' placeholder="' + esc(H.point) + '" value="' + esc(card.text.point) + '"></div></div>';
 
-    var solCard = '<div class="c c-sol">' +
-      '<div class="c-h"><span class="t-green">' + esc(L.solution) + "</span></div>" +
-      '<div class="c-b"><textarea class="ta" data-text="' + cid + ':solution" placeholder="' + esc(H.solution) + '">' +
-      esc(card.text.solution) + "</textarea></div></div>";
+    var checks = FORM.reasons.map(function (r) {
+      var on = card.reasons.indexOf(r) >= 0;
+      return '<label class="chk"><input type="checkbox" data-reason="' + cid + '" value="' + esc(r) + '"' +
+        (on ? " checked" : "") + "><span>" + esc(r) + "</span></label>";
+    }).join("");
 
-    var ansCard = '<div class="c c-answer">' +
-      '<div class="c-h">' + esc(L.answer) + "</div>" +
-      '<input class="input-ans" data-text="' + cid + ':answer" placeholder="' + esc(H.answer) + '" value="' +
-      esc(card.text.answer) + '">' +
-      "</div>";
+    var reason = '<div class="c c-reason">' +
+      '<div class="c-h"><span class="t-red">' + esc(L.reason) + "</span></div>" +
+      '<div class="c-b"><div class="checks">' + checks + "</div>" +
+      '<input class="input-line" data-text="' + cid + ':reasonOther" placeholder="' + esc(H.reasonOther) + '" value="' +
+      esc(card.text.reasonOther) + '"></div></div>';
 
-    var improveCard = '<div class="c c-improve">' +
+    var modeText = card.solMode !== "image";
+    var sol = '<div class="c c-sol mode-' + (modeText ? "text" : "image") + '" data-sol="' + cid + '">' +
+      '<div class="c-h"><span class="t-green">' + esc(L.solution) + "</span>" +
+      '<span class="seg">' +
+      '<button type="button" data-solmode="text"' + (modeText ? ' class="on"' : "") + ">" + esc(FORM.solutionModes.text) + "</button>" +
+      '<button type="button" data-solmode="image"' + (modeText ? "" : ' class="on"') + ">" + esc(FORM.solutionModes.image) + "</button>" +
+      "</span></div>" +
+      '<div class="c-b">' +
+      '<div class="pane pane-text">' + taHTML(card, "solution", H.solution) + "</div>" +
+      '<div class="pane pane-image">' + slotHTML(card, "solution", H.blank) + "</div>" +
+      "</div></div>";
+
+    var improve = '<div class="c c-improve">' +
       '<div class="c-h"><span class="t-green">' + esc(L.improve) + "</span></div>" +
-      '<div class="c-b"><textarea class="ta" data-text="' + cid + ':improve" placeholder="' + esc(H.improve) + '">' +
-      esc(card.text.improve) + "</textarea></div></div>";
+      '<div class="c-b">' + taHTML(card, "improve", H.improve) + "</div></div>";
+
+    var answer = '<div class="c c-answer">' +
+      '<div class="c-h">' + esc(L.answer) + "</div>" +
+      '<input class="input-line" data-text="' + cid + ':answer" placeholder="' + esc(H.answer) + '" value="' +
+      esc(card.text.answer) + '"></div>';
 
     var delBtn = state.cards.length > 1
       ? '<button class="del" data-del="' + cid + '" type="button" title="删除这张">×</button>'
@@ -287,8 +302,8 @@
     return '<section class="sheet" data-card="' + cid + '">' + delBtn +
       '<div class="doc-head">' + head + "</div>" +
       '<div class="cols">' +
-      '<div class="col left">' + qCard + reasonCard + thoughtCard + blankCard + "</div>" +
-      '<div class="col right">' + pointCard + solCard + ansCard + improveCard + "</div>" +
+      '<div class="col left">' + draft + wrong + blank + "</div>" +
+      '<div class="col right">' + point + reason + sol + improve + answer + "</div>" +
       "</div></section>";
   }
 
@@ -298,7 +313,8 @@
   }
 
   function autosize(ta) {
-    if (isFill(ta)) return;      // 正确解法那一格靠撑满，不自动长高
+    if (isFill(ta)) return;
+    if (!ta.offsetParent) return;          /* 隐藏的分页先跳过，显示出来再量 */
     ta.style.height = "auto";
     ta.style.height = ta.scrollHeight + "px";
   }
@@ -306,8 +322,7 @@
   function renderAll() {
     pages.innerHTML = state.cards.map(sheetHTML).join("");
     state.cards.forEach(function (c) {
-      renderThumbs(c.id + ":question");
-      renderThumbs(c.id + ":blank");
+      IMG_KEYS.forEach(function (k) { renderThumbs(c.id + ":" + k); });
     });
     Array.prototype.forEach.call(document.querySelectorAll("#pages textarea.ta"), autosize);
   }
@@ -321,13 +336,21 @@
     });
   }
 
+  function renderPoints() {
+    var dl = document.getElementById("pointList");
+    if (!dl) return;
+    dl.innerHTML = (FORM.points || []).map(function (p) {
+      return '<option value="' + esc(p) + '"></option>';
+    }).join("");
+  }
+
   /* ---------------- 导出 ---------------- */
 
   function printSheet(card) {
     var L = FORM.labels;
 
     function imgs(list) {
-      if (!list.length) return '<div class="ph">（未贴图）</div>';
+      if (!list || !list.length) return '<div class="ph">（未贴图）</div>';
       return '<div class="imgs' + (list.length > 1 ? " multi" : "") + '">' +
         list.map(function (s) { return '<img src="' + s + '" alt="">'; }).join("") +
         "</div>";
@@ -339,44 +362,26 @@
         : '<div class="val empty">—</div>';
     }
 
-    var ans = (card.text.answer || "").trim();
+    function box(s, cls) {
+      return (s && s.trim())
+        ? '<div class="val-box' + (cls ? " " + cls : "") + '">' + esc(s) + "</div>"
+        : '<div class="val-box empty' + (cls ? " " + cls : "") + '">—</div>';
+    }
 
     var checks = FORM.reasons.map(function (r) {
       var on = card.reasons.indexOf(r) >= 0;
       return '<span class="ck"><i class="bx' + (on ? " on" : "") + '"></i>' + esc(r) + "</span>";
     }).join("");
 
-    var qCard = '<div class="c c-q">' +
-      '<div class="c-h"><span class="t-orange">' + esc(L.question[0]) + '</span> <i class="t-note">' + esc(L.question[1]) + "</i></div>" +
-      '<div class="c-b">' + imgs(card.images.question) + "</div></div>";
+    var other = (card.text.reasonOther || "").trim();
 
-    var reasonCard = '<div class="c c-reason">' +
-      '<div class="c-h"><span class="t-red">' + esc(L.reason) + "</span></div>" +
-      '<div class="c-b"><div class="checks">' + checks + "</div></div></div>";
-
-    var thoughtCard = '<div class="c c-thought">' +
-      '<div class="c-h"><span class="t-purple">' + esc(L.thought) + "</span></div>" +
-      '<div class="c-b">' + val(card.text.thought) + "</div></div>";
-
-    var blankCard = '<div class="c c-blank">' +
-      '<div class="c-h"><span class="t-orange">' + esc(L.blank[0]) + '</span> <i class="t-note">' + esc(L.blank[1]) + "</i></div>" +
-      '<div class="c-b">' + imgs(card.images.blank) + "</div></div>";
-
-    var pointCard = '<div class="c c-point">' +
-      '<div class="c-h"><span class="t-blue">' + esc(L.point) + "</span></div>" +
-      '<div class="c-b">' + val(card.text.point) + "</div></div>";
-
-    var solCard = '<div class="c c-sol">' +
-      '<div class="c-h"><span class="t-green">' + esc(L.solution) + "</span></div>" +
-      '<div class="c-b">' + val(card.text.solution) + "</div></div>";
-
-    var ansCard = '<div class="c c-answer">' +
-      '<div class="c-h">' + esc(L.answer) + "</div>" +
-      '<div class="val-ans' + (ans ? "" : " empty") + '">' + (ans ? esc(ans) : "—") + "</div></div>";
-
-    var improveCard = '<div class="c c-improve">' +
-      '<div class="c-h"><span class="t-green">' + esc(L.improve) + "</span></div>" +
-      '<div class="c-b">' + val(card.text.improve) + "</div></div>";
+    var hasImg = card.images.solution.length > 0;
+    var hasTxt = (card.text.solution || "").trim().length > 0;
+    var solBody;
+    if (card.solMode === "image" && hasImg) solBody = imgs(card.images.solution);
+    else if (hasTxt) solBody = box(card.text.solution, "fill");
+    else if (hasImg) solBody = imgs(card.images.solution);
+    else solBody = '<div class="val empty">—</div>';
 
     return '<section class="sheet">' +
       '<div class="doc-head">' +
@@ -384,9 +389,46 @@
       '<span class="doc-f"><span class="doc-k">Unit:</span><span class="doc-v">' + esc(state.unit) + "</span></span>" +
       "</div>" +
       '<div class="cols">' +
-      '<div class="col left">' + qCard + reasonCard + thoughtCard + blankCard + "</div>" +
-      '<div class="col right">' + pointCard + solCard + ansCard + improveCard + "</div>" +
-      "</div></section>";
+      '<div class="col left">' +
+
+      '<div class="c c-draft">' +
+      '<div class="c-h"><span class="t-orange">' + esc(L.draft[0]) + '</span> <i class="t-note">' + esc(L.draft[1]) + "</i></div>" +
+      '<div class="c-b">' + imgs(card.images.draft) + "</div></div>" +
+
+      '<div class="c c-wrong">' +
+      '<div class="c-h"><span class="t-purple">' + esc(L.wrong) + "</span></div>" +
+      '<div class="c-b">' + box(card.text.wrong) + "</div></div>" +
+
+      '<div class="c c-blank">' +
+      '<div class="c-h"><span class="t-orange">' + esc(L.blank[0]) + '</span> <i class="t-note">' + esc(L.blank[1]) + "</i></div>" +
+      '<div class="c-b">' + imgs(card.images.blank) + "</div></div>" +
+
+      "</div>" +
+      '<div class="col right">' +
+
+      '<div class="c c-point">' +
+      '<div class="c-h"><span class="t-blue">' + esc(L.point) + "</span></div>" +
+      '<div class="c-b">' + box(card.text.point) + "</div></div>" +
+
+      '<div class="c c-reason">' +
+      '<div class="c-h"><span class="t-red">' + esc(L.reason) + "</span></div>" +
+      '<div class="c-b"><div class="checks">' + checks + "</div>" +
+      (other ? '<div class="other">其他：' + esc(other) + "</div>" : "") +
+      "</div></div>" +
+
+      '<div class="c c-sol">' +
+      '<div class="c-h"><span class="t-green">' + esc(L.solution) + "</span></div>" +
+      '<div class="c-b">' + solBody + "</div></div>" +
+
+      '<div class="c c-improve">' +
+      '<div class="c-h"><span class="t-green">' + esc(L.improve) + "</span></div>" +
+      '<div class="c-b">' + box(card.text.improve) + "</div></div>" +
+
+      '<div class="c c-answer">' +
+      '<div class="c-h">' + esc(L.answer) + "</div>" +
+      box(card.text.answer) + "</div>" +
+
+      "</div></div></section>";
   }
 
   function buildPrint() {
@@ -418,6 +460,21 @@
   /* ---------------- 事件 ---------------- */
 
   pages.addEventListener("click", function (e) {
+    var sb = e.target.closest("[data-solmode]");
+    if (sb) {
+      var cardEl = sb.closest("[data-sol]");
+      var card = findCard(cardEl.getAttribute("data-sol"));
+      if (!card) return;
+      card.solMode = sb.getAttribute("data-solmode");
+      cardEl.classList.remove("mode-text", "mode-image");
+      cardEl.classList.add("mode-" + card.solMode);
+      Array.prototype.forEach.call(cardEl.querySelectorAll("[data-solmode]"), function (b) {
+        b.classList.toggle("on", b.getAttribute("data-solmode") === card.solMode);
+      });
+      save();
+      return;
+    }
+
     var del = e.target.closest("[data-del]");
     if (del) {
       var id = del.getAttribute("data-del");
@@ -566,5 +623,6 @@
   /* ---------------- 启动 ---------------- */
 
   load();
+  renderPoints();
   renderAll();
 })();
