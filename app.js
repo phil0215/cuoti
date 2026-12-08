@@ -993,10 +993,17 @@
   });
 
   document.getElementById("addBtn").addEventListener("click", function () {
+    var box = document.getElementById("pageCount");
+    var n = parseInt(box.value, 10);
+    if (!n || n < 1) n = 1;
+    if (n > 30) n = 30;
+    box.value = n;
+
     hideMbar();
-    state.cards.push(emptyCard());
+    for (var i = 0; i < n; i++) state.cards.push(emptyCard());
     renderAll();
     save();
+
     var sheets = document.querySelectorAll(".sheet");
     if (sheets.length) sheets[sheets.length - 1].scrollIntoView({ behavior: "smooth", block: "start" });
   });
@@ -1010,10 +1017,231 @@
     window.scrollTo({ top: 0 });
   });
 
-  document.getElementById("exportBtn").addEventListener("click", function () {
+  var exportBtn = document.getElementById("exportBtn");
+  var exportMenu = document.getElementById("exportMenu");
+
+  exportBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
     hideMbar();
-    exportPDF();
+    exportMenu.hidden = !exportMenu.hidden;
   });
+
+  exportMenu.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-mode]");
+    if (!b) return;
+    e.stopPropagation();
+    exportMenu.hidden = true;
+    var mode = b.getAttribute("data-mode");
+    if (mode === "pdf") exportPDF();
+    else if (mode === "png") exportImages();
+    else if (mode === "long") exportLong();
+  });
+
+  document.addEventListener("click", function () {
+    if (exportMenu) exportMenu.hidden = true;
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && exportMenu) exportMenu.hidden = true;
+  });
+
+  /* ---------------- 出图：单页 PNG / 长图 ---------------- */
+
+  var EXPORT_W = 794;                       /* A4 宽 @96dpi */
+  var PAD = (10 / 25.4) * 96;               /* 10mm */
+  var A4H = (297 / 25.4) * 96;              /* A4 高 */
+
+  var exportCss = null;
+
+  function loadExportCss() {
+    if (exportCss) return Promise.resolve(exportCss);
+    var link = document.querySelector('link[href*="print.css"]');
+    var href = link ? link.href : "print.css";
+    return fetch(href, { cache: "no-cache" })
+      .then(function (r) { return r.text(); })
+      .then(function (t) {
+        exportCss = t;
+        return t;
+      });
+  }
+
+  function collectPages() {
+    buildPrint();
+    var root = document.getElementById("print-root");
+    root.classList.add("measuring");
+
+    var imgs = Array.prototype.slice.call(root.querySelectorAll("img"));
+    var waits = imgs.map(function (im) {
+      if (im.complete && im.naturalWidth) return Promise.resolve();
+      return new Promise(function (r) { im.onload = r; im.onerror = r; });
+    });
+
+    return Promise.all(waits).then(function () {
+      var sheets = Array.prototype.slice.call(root.querySelectorAll(".sheet"));
+      var pages = sheets.map(function (sh) {
+        var h = Math.max(sh.getBoundingClientRect().height, A4H - PAD * 2);
+        return { html: sh.outerHTML, h: Math.ceil(h) };
+      });
+      root.classList.remove("measuring");
+      return pages;
+    });
+  }
+
+  function rasterize(page, css, scale) {
+    var W = EXPORT_W;
+    var H = Math.ceil(page.h + PAD * 2);
+
+    var svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '">' +
+      '<foreignObject x="0" y="0" width="' + W + '" height="' + H + '">' +
+      '<div xmlns="http://www.w3.org/1999/xhtml" class="doc" style="width:' + W +
+      'px;height:' + H + 'px;overflow:hidden;">' +
+      "<style>" + css + "</style>" +
+      page.html +
+      "</div></foreignObject></svg>";
+
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () {
+        var c = document.createElement("canvas");
+        c.width = Math.round(W * scale);
+        c.height = Math.round(H * scale);
+        var ctx = c.getContext("2d");
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        resolve(c);
+      };
+      img.onerror = function () { reject(new Error("页面渲染失败")); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    });
+  }
+
+  function saveCanvas(canvas, name) {
+    return new Promise(function (resolve) {
+      canvas.toBlob(function (blob) {
+        if (!blob) return resolve(false);
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); resolve(true); }, 1200);
+      }, "image/png");
+    });
+  }
+
+  var toastTimer = null;
+  function toast(msg, ms) {
+    var el = document.getElementById("toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.hidden = true; }, ms || 2800);
+  }
+
+  function busy(on, text) {
+    var btn = document.getElementById("exportBtn");
+    btn.disabled = on;
+    btn.textContent = text || (on ? "导出中…" : "导出");
+  }
+
+  function exportImages() {
+    var css, pages;
+    busy(true, "准备中…");
+
+    loadExportCss()
+      .then(function (c) {
+        css = c;
+        return collectPages();
+      })
+      .then(function (p) {
+        pages = p;
+        var list = [];
+        return pages.reduce(function (chain, page, i) {
+          return chain.then(function () {
+            busy(true, "生成 " + (i + 1) + "/" + pages.length);
+            return rasterize(page, css, 2).then(function (c) { list.push(c); });
+          });
+        }, Promise.resolve()).then(function () { return list; });
+      })
+      .then(function (list) {
+        busy(false);
+        if (!list.length) return;
+        var i = 0;
+        (function next() {
+          if (i >= list.length) {
+            toast("已保存 " + list.length + " 张图片");
+            return;
+          }
+          var n = i + 1;
+          saveCanvas(list[i], "错题卡-" + n + ".png").then(function () {
+            i++;
+            setTimeout(next, 280);
+          });
+        })();
+      })
+      .catch(function (e) {
+        busy(false);
+        alert("出图失败了：" + (e && e.message ? e.message : e) + "\n可以先改用「PDF」导出。");
+      });
+  }
+
+  function exportLong() {
+    var css, pages;
+    busy(true, "准备中…");
+
+    loadExportCss()
+      .then(function (c) {
+        css = c;
+        return collectPages();
+      })
+      .then(function (p) {
+        pages = p;
+        var scale = 2;
+        var LIMIT = 24000;                          /* 超过这个高度浏览器吃不消 */
+        if (pages.length * A4H * scale > LIMIT) {
+          scale = Math.max(0.65, LIMIT / (pages.length * A4H));
+        }
+        var list = [];
+        return pages.reduce(function (chain, page, i) {
+          return chain.then(function () {
+            busy(true, "生成 " + (i + 1) + "/" + pages.length);
+            return rasterize(page, css, scale).then(function (c) { list.push(c); });
+          });
+        }, Promise.resolve()).then(function () { return list; });
+      })
+      .then(function (list) {
+        if (!list.length) { busy(false); return; }
+
+        var w = list[0].width;
+        var total = list.reduce(function (s, c) { return s + c.height; }, 0);
+        var out = document.createElement("canvas");
+        out.width = w;
+        out.height = total;
+        var ctx = out.getContext("2d");
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, w, total);
+
+        var y = 0;
+        list.forEach(function (c) {
+          ctx.drawImage(c, 0, y);
+          y += c.height;
+        });
+
+        busy(false);
+        return saveCanvas(out, "错题卡-长图.png").then(function () {
+          toast("长图已保存：" + w + " × " + total);
+        });
+      })
+      .catch(function (e) {
+        busy(false);
+        alert("出图失败了：" + (e && e.message ? e.message : e) + "\n可以先改用「PDF」导出。");
+      });
+  }
 
   /* ---------------- 启动 ---------------- */
 
