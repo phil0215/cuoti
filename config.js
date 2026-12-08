@@ -5,7 +5,7 @@
 
 const FORM = {
   title: "cuoti",
-  subtitle: "填完点右下角「导出 PDF」",
+  subtitle: "",
 
   // 导出时在右上角打日期，不需要就改成 false
   showDate: true,
@@ -31,7 +31,7 @@ const FORM = {
           id: "q3",
           type: "images",
           label: "需要配图的问题示例",
-          hint: "点击上传、拖进来，或者 Ctrl+V 直接粘贴截图",
+          hint: "也可以 Ctrl+V 直接粘贴截图，最多 6 张",
           max: 6
         }
       ]
