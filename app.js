@@ -224,10 +224,6 @@
       thumbs.setAttribute("data-thumbs", q.id);
       box.appendChild(thumbs);
 
-      if (q.hint && q.hint !== "也可以 Ctrl+V 直接粘贴截图") {
-        // hint 已在 dropzone 内展示，这里不重复
-      }
-
       setTimeout(function () { renderThumbs(q.id); }, 0);
       return box;
     }
@@ -240,6 +236,8 @@
       field = el("input", "field");
       field.type = "text";
     }
+    field.id = "f_" + q.id;
+    label.htmlFor = field.id;
     field.placeholder = q.placeholder || "";
     field.value = state.text[q.id] || "";
 
