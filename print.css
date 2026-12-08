@@ -1,133 +1,258 @@
 /* ============================================================
-   打印 / 导出 PDF 模板
-   目前是「A4 单栏」通用版。等你的样板到了，主要改这个文件。
-   屏幕上看不到，只在打印时生效。
+   打印 / 导出 PDF
+   A4 竖版，一页一张错题卡。屏幕上不生效。
+   注意：卡片底色是米色，打印面板里要勾上「背景图形」才会印出来
    ============================================================ */
 
 #print-root{display:none}
 
 @media print{
   @page{
-    size:A4;
-    margin:18mm 16mm;
+    size:A4 portrait;
+    margin:10mm;
   }
 
-  html,
-  body{
+  html, body{
+    margin:0 !important;
+    padding:0 !important;
     background:#fff !important;
-    color:#000 !important;
-    margin:0;
-    padding:0;
   }
 
-  /* 屏幕上的一切全部隐藏，只留导出内容 */
   body > *:not(#print-root){display:none !important}
   #print-root{display:block !important}
 
   .sheet{
+    box-sizing:border-box;
+    width:100%;
+    height:auto;
+    min-height:274mm;
+    display:flex;
+    flex-direction:column;
+    margin:0;
+    padding:0;
+    border-radius:0;
+    box-shadow:none;
+    background:#fff;
+    color:#1a1a1a;
     font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", "HarmonyOS Sans SC",
       "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-    font-size:10.5pt;
-    line-height:1.75;
-    color:#000;
+    font-size:9.5pt;
+    line-height:1.6;
     -webkit-print-color-adjust:exact;
     print-color-adjust:exact;
   }
 
-  /* ---------- 页眉 ---------- */
-  .sheet-head{
-    border-bottom:0.4mm solid #000;
-    padding-bottom:3mm;
-    margin-bottom:6mm;
-    position:relative;
+  .sheet + .sheet{
+    break-before:page;
+    page-break-before:always;
   }
 
-  .sheet-head h1{
-    font-size:17pt;
-    font-weight:600;
-    letter-spacing:0.02em;
-    margin:0;
-    line-height:1.3;
+  /* ---------- 页头 ---------- */
+
+  .doc-head{
+    display:flex;
+    gap:16mm;
+    margin:0 0 4mm;
+    font-size:11.5pt;
+    font-weight:700;
   }
 
-  .sheet-head .sheet-sub{
-    font-size:9.5pt;
-    color:#555;
-    margin:1.5mm 0 0;
+  .doc-f{display:flex; align-items:baseline; gap:2mm}
+
+  .doc-v{
+    display:inline-block;
+    min-width:14mm;
+    border-bottom:0.3mm solid #222;
+    padding:0 2mm 0.6mm;
   }
 
-  .sheet-head .sheet-date{
-    position:absolute;
-    right:0;
-    top:1mm;
-    font-size:8.5pt;
-    color:#777;
+  /* ---------- 两栏 ---------- */
+
+  .cols{
+    display:flex;
+    gap:4mm;
+    flex:1;
+    min-height:0;
+    align-items:stretch;
   }
 
-  /* ---------- 分组 ---------- */
-  .sheet-sec{
-    margin-bottom:6mm;
-  }
-
-  .sheet-sec h2{
-    font-size:10pt;
-    font-weight:600;
-    letter-spacing:0.08em;
-    color:#000;
-    margin:0 0 3mm;
-    padding-bottom:1.5mm;
-    border-bottom:0.2mm solid #bbb;
-  }
-
-  /* ---------- 单题 ---------- */
-  .pq{
-    margin-bottom:4.5mm;
-    break-inside:avoid;
-    page-break-inside:avoid;
-  }
-
-  .pq-label{
-    font-size:9.5pt;
-    font-weight:600;
-    margin:0 0 1mm;
-    line-height:1.5;
-  }
-
-  .pq-body{
-    font-size:10.5pt;
-    line-height:1.75;
-    white-space:pre-wrap;
-    word-break:break-word;
-    margin:0;
-  }
-
-  .pq-body.empty{
-    color:#aaa;
-  }
-
-  /* ---------- 图片 ---------- */
-  .pq-imgs{
+  .col{
     display:flex;
     flex-direction:column;
-    gap:2.5mm;
-    margin:0;
+    gap:3mm;
+    min-width:0;
+    min-height:0;
   }
 
-  .pq-imgs img{
+  .col.left{flex:0 0 62.5%}
+  .col.right{flex:1 1 auto}
+
+  /* ---------- 卡片 ---------- */
+
+  .c{
+    background:#fdf6e7;
+    border:0.3mm solid #dcc9a6;
+    border-radius:2mm;
+    padding:2mm 2.5mm 2.5mm;
+    min-width:0;
+    min-height:0;
+    break-inside:avoid;
+  }
+
+  .c-h{
+    font-size:9pt;
+    font-weight:700;
+    margin:0 0 1.6mm;
+    line-height:1.35;
+  }
+
+  .t-orange{color:#b45309}
+  .t-red{color:#c53030}
+  .t-purple{color:#6b46c1}
+  .t-blue{color:#1b4f9c}
+  .t-green{color:#2f7a52}
+
+  .t-note{
+    color:#a29b8d;
+    font-weight:400;
+    font-size:8pt;
+    font-style:normal;
+  }
+
+  .c-b{min-width:0; min-height:0}
+
+  /* 两张贴图卡自适应剩余高度 */
+  .c-q, .c-blank{flex:1 1 0; display:flex; flex-direction:column}
+  .c-q > .c-b,
+  .c-blank > .c-b{flex:1; min-height:0}
+
+  .c-reason, .c-thought{flex:0 0 auto}
+
+  .c-point{flex:0 0 auto}
+  .c-sol{flex:1 1 auto; display:flex; flex-direction:column}
+  .c-sol > .c-b{flex:1; min-height:0}
+  .c-answer, .c-improve{flex:0 0 auto}
+
+  /* ---------- 图片 ---------- */
+
+  .imgs{
+    width:100%;
+    height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:2mm;
+    min-height:0;
+  }
+
+  .imgs img{
     display:block;
     max-width:100%;
-    max-height:130mm;
+    max-height:100%;
     width:auto;
+    height:auto;
     object-fit:contain;
-    border:0.2mm solid #ddd;
+    border:0.25mm solid #e0d2b6;
     border-radius:1mm;
-    break-inside:avoid;
-    page-break-inside:avoid;
+    background:#fff;
   }
 
-  /* 避免分组标题孤零零留在页底 */
-  .sheet-sec h2{
-    break-after:avoid;
-    page-break-after:avoid;
+  .imgs.multi{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    align-content:center;
+    justify-items:center;
   }
+
+  .ph{
+    width:100%;
+    height:100%;
+    min-height:14mm;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:#c2b9a7;
+    font-size:8.5pt;
+  }
+
+  /* ---------- 死因 ---------- */
+
+  .checks{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:1.8mm 2mm;
+  }
+
+  .ck{
+    display:flex;
+    align-items:center;
+    gap:1.4mm;
+    font-size:8.5pt;
+    line-height:1.2;
+    color:#2f2f2f;
+  }
+
+  .bx{
+    flex:none;
+    width:2.7mm;
+    height:2.7mm;
+    border:0.3mm solid #3f3f3f;
+    border-radius:0.4mm;
+    position:relative;
+    display:inline-block;
+  }
+
+  .bx.on::after{
+    content:"✓";
+    position:absolute;
+    left:50%;
+    top:50%;
+    transform:translate(-50%, -54%);
+    font-size:7.5pt;
+    line-height:1;
+    color:#c53030;
+  }
+
+  /* ---------- 文字 ---------- */
+
+  .val{
+    font-size:9pt;
+    line-height:1.65;
+    white-space:pre-wrap;
+    word-break:break-word;
+  }
+
+  .val.empty{color:#c2b9a7}
+
+  /* ---------- 答案 ---------- */
+
+  .c-answer{
+    display:flex;
+    align-items:center;
+    gap:3mm;
+    padding:2mm 2.5mm;
+  }
+
+  .c-answer .c-h{margin:0; white-space:nowrap; color:#1a1a1a; font-size:9.5pt}
+
+  .val-ans{
+    flex:1;
+    min-width:0;
+    border:0.25mm solid #e3d6bc;
+    background:#fff;
+    border-radius:1mm;
+    padding:1mm 2mm;
+    font-size:10pt;
+    font-weight:600;
+  }
+
+  .val-ans.empty{color:#c2b9a7; font-weight:400}
+
+  /* 屏幕控件不打印 */
+  .del,
+  .slot,
+  .thumbs,
+  .ta,
+  .input-ans,
+  .bar{display:none !important}
 }
