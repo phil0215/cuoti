@@ -20,9 +20,9 @@
   width:794px;                 /* A4 @96dpi */
   padding:10mm;
   background:#fff;
-  color:#1a1a1a;
-  font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", "HarmonyOS Sans SC",
-    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  color:var(--ink,#1a1a1a);
+  font-family:var(--doc-font,-apple-system, BlinkMacSystemFont, "Segoe UI", "HarmonyOS Sans SC",
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif);
   font-size:9.5pt;
   line-height:1.6;
   -webkit-print-color-adjust:exact;
@@ -41,7 +41,7 @@
   border-radius:0;
   box-shadow:none;
   background:transparent;
-  color:#1a1a1a;
+  color:var(--ink,#1a1a1a);
 }
 
 .doc .sheet + .sheet{
@@ -92,8 +92,8 @@
 /* ---------- 卡片 ---------- */
 
 .doc .c{
-  background:#fdf6e7;
-  border:0.3mm solid #dcc9a6;
+  background:var(--card,#fdf6e7);
+  border:0.3mm solid var(--card-line,#dcc9a6);
   border-radius:2mm;
   padding:2mm 2.5mm 2.5mm;
   min-width:0;
@@ -164,7 +164,7 @@
   width:auto;
   height:auto;
   object-fit:contain;
-  border:0.25mm solid #e0d2b6;
+  border:0.25mm solid var(--card-line,#e0d2b6);
   border-radius:1mm;
   background:#fff;
 }
@@ -194,7 +194,7 @@
 
 .doc .checks{
   display:grid;
-  grid-template-columns:repeat(3, 1fr);
+  grid-template-columns:repeat(var(--ck-cols,3), minmax(0, 1fr));
   gap:1.8mm 2mm;
   margin-bottom:1.8mm;
 }
@@ -205,7 +205,7 @@
   gap:1.4mm;
   font-size:8.5pt;
   line-height:1.2;
-  color:#2f2f2f;
+  color:var(--ink,#2f2f2f);
 }
 
 .doc .bx{
@@ -231,7 +231,7 @@
 
 .doc .other{
   font-size:8.5pt;
-  color:#2f2f2f;
+  color:var(--ink,#2f2f2f);
 }
 
 /* ---------- 文字 ---------- */
@@ -246,7 +246,7 @@
 .doc .val.empty{color:#c2b9a7}
 
 .doc .val-box{
-  border:0.25mm solid #e3d6bc;
+  border:0.25mm solid var(--field-line,#e3d6bc);
   background:#fff;
   border-radius:1mm;
   padding:1mm 2mm;
@@ -267,7 +267,7 @@
   padding:2mm 2.5mm;
 }
 
-.doc .c-answer .c-h{margin:0; white-space:nowrap; color:#1a1a1a; font-size:9.5pt}
+.doc .c-answer .c-h{margin:0; white-space:nowrap; color:var(--ink,#1a1a1a); font-size:9.5pt}
 
 .doc .c-answer .val-box{
   flex:1;
@@ -329,3 +329,16 @@
     padding:0;
   }
 }
+
+/* ---------- 字号系数 ---------- */
+
+.doc{font-size:calc(9.5pt * var(--fs,1))}
+.doc .doc-head{font-size:calc(11.5pt * var(--fs,1))}
+.doc .c-h{font-size:calc(9pt * var(--fs,1))}
+.doc .t-note{font-size:calc(8pt * var(--fs,1))}
+.doc .ph{font-size:calc(8.5pt * var(--fs,1))}
+.doc .ck{font-size:calc(8.5pt * var(--fs,1))}
+.doc .other{font-size:calc(8.5pt * var(--fs,1))}
+.doc .val-box{font-size:calc(9.5pt * var(--fs,1))}
+.doc .c-answer .c-h{font-size:calc(9.5pt * var(--fs,1))}
+.doc .c-answer .val-box{font-size:calc(10pt * var(--fs,1))}
