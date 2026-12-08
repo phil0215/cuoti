@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  var STORE = "cuoti:card:v4";
+  var STORE = "cuoti:card:v5";
   var MAX_SIDE = 1400;
   var JPEG_Q = 0.85;
 
@@ -21,14 +21,17 @@
 
   var pages = document.getElementById("pages");
   var fileInput = document.getElementById("fileInput");
+  var mbar = document.getElementById("mbar");
 
-  /* ---------------- 工具 ---------------- */
+  /* ---------------- 小工具 ---------------- */
 
   function esc(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;")
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
+
+  var ZW = "\u200b";
 
   function uid() {
     return Math.random().toString(36).slice(2, 9);
@@ -53,6 +56,232 @@
 
   function defaultState() {
     return { grade: FORM.grade || "", unit: FORM.unit || "", cards: [emptyCard()] };
+  }
+
+  /* ---------------- 富文本：只留我们自己的节点 ---------------- */
+
+  function cleanInto(src, dest) {
+    for (var n = src.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 3) {
+        dest.appendChild(document.createTextNode(n.data));
+        continue;
+      }
+      if (n.nodeType !== 1) continue;
+
+      var tag = n.tagName;
+
+      if (tag === "BR") {
+        dest.appendChild(document.createElement("br"));
+        continue;
+      }
+
+      if (tag === "DIV" || tag === "P") {
+        if (dest.childNodes.length) dest.appendChild(document.createElement("br"));
+        cleanInto(n, dest);
+        continue;
+      }
+
+      if (tag === "SPAN") {
+        var cls = (n.getAttribute("class") || "").split(/\s+/).filter(function (c) {
+          return c === "rad" || c === "rad-sym" || c === "rad-in";
+        });
+        var sp = document.createElement("span");
+        if (cls.length) sp.className = cls.join(" ");
+        cleanInto(n, sp);
+        dest.appendChild(sp);
+        continue;
+      }
+
+      if (tag === "SUP" || tag === "SUB" || tag === "B" || tag === "I") {
+        var el = document.createElement(tag.toLowerCase());
+        cleanInto(n, el);
+        dest.appendChild(el);
+        continue;
+      }
+
+      cleanInto(n, dest);
+    }
+  }
+
+  function sanitize(html) {
+    if (!html) return "";
+    var box = document.createElement("div");
+    box.innerHTML = String(html);
+    var out = document.createElement("div");
+    cleanInto(box, out);
+    return out.innerHTML;
+  }
+
+  function plainOf(html) {
+    var box = document.createElement("div");
+    box.innerHTML = sanitize(html);
+    return (box.textContent || "").replace(/\u200b/g, "");
+  }
+
+  /* ---------------- 光标 ---------------- */
+
+  function setCaret(node, atEnd) {
+    var r = document.createRange();
+    if (node.nodeType === 3) {
+      r.setStart(node, atEnd ? node.data.length : 0);
+    } else {
+      r.selectNodeContents(node);
+      r.collapse(false);
+    }
+    r.collapse(true);
+    var s = window.getSelection();
+    s.removeAllRanges();
+    s.addRange(r);
+  }
+
+  function caretAfter(el) {
+    if (!el.nextSibling) el.parentNode.appendChild(document.createTextNode(ZW));
+    var r = document.createRange();
+    r.setStartAfter(el);
+    r.collapse(true);
+    var s = window.getSelection();
+    s.removeAllRanges();
+    s.addRange(r);
+  }
+
+  function atomAround(node, ed) {
+    var n = node.nodeType === 1 ? node : node.parentNode;
+    while (n && n !== ed) {
+      if (n.classList && n.classList.contains("rad-in")) return n;
+      var t = n.tagName;
+      if (t === "SUP" || t === "SUB") return n;
+      n = n.parentNode;
+    }
+    return null;
+  }
+
+  /* 根号内层 → 整个根号 */
+  function outerAtom(el) {
+    var p = el.parentNode;
+    if (el.classList && el.classList.contains("rad-in") &&
+        p && p.classList && p.classList.contains("rad")) return p;
+    return el;
+  }
+
+  function exitAtom(el, withSpace) {
+    var out = outerAtom(el);
+    caretAfter(out);
+    if (withSpace) {
+      var t = document.createTextNode(" ");
+      var r = window.getSelection().getRangeAt(0);
+      r.insertNode(t);
+      setCaret(t, true);
+    }
+  }
+
+  function lineBreak() {
+    var sel = window.getSelection();
+    if (!sel.rangeCount) return;
+    var r = sel.getRangeAt(0);
+    var br = document.createElement("br");
+    var t = document.createTextNode(ZW);
+    r.insertNode(br);
+    br.parentNode.insertBefore(t, br.nextSibling);
+    setCaret(t, true);
+  }
+
+  /* ---------------- 数学原子 ---------------- */
+
+  var SYMBOLS = {
+    sqrt: null, cbrt: null,
+    pi: "π", theta: "θ", alpha: "α", beta: "β", delta: "Δ",
+    le: "≤", ge: "≥", ne: "≠", approx: "≈",
+    times: "×", div: "÷", pm: "±", deg: "°",
+    infty: "∞", angle: "∠", perp: "⊥", parallel: "∥"
+  };
+
+  var WORD_RE = new RegExp(
+    "(?:^|[\\s(\\[{\\u200b])(sqrt|cbrt|pi|theta|alpha|beta|delta|le|ge|ne|approx|times|div|pm|deg|infty|angle|perp|parallel)([\\s]?)$"
+  );
+
+  function buildAtom(kind) {
+    var wrap;
+    if (kind === "sqrt" || kind === "cbrt") {
+      wrap = document.createElement("span");
+      wrap.className = "rad";
+      var sym = document.createElement("span");
+      sym.className = "rad-sym";
+      sym.textContent = kind === "sqrt" ? "\u221a" : "\u221b";
+      var body = document.createElement("span");
+      body.className = "rad-in";
+      body.textContent = ZW;
+      wrap.appendChild(sym);
+      wrap.appendChild(body);
+      return { node: wrap, caret: body };
+    }
+    if (kind === "sup" || kind === "sub") {
+      var s = document.createElement(kind);
+      s.textContent = ZW;
+      return { node: s, caret: s };
+    }
+    return { node: document.createTextNode(kind), caret: null };
+  }
+
+  function insertAtom(kind) {
+    var ed = document.activeElement;
+    if (!ed || !ed.classList || !ed.classList.contains("mf")) return;
+
+    var sel = window.getSelection();
+    var r = sel.rangeCount ? sel.getRangeAt(0) : null;
+    if (!r || !ed.contains(r.startContainer)) {
+      r = document.createRange();
+      r.selectNodeContents(ed);
+      r.collapse(false);
+    }
+    r.deleteContents();
+
+    var a = buildAtom(kind);
+    r.insertNode(a.node);
+
+    if (a.caret) setCaret(a.caret.firstChild || a.caret, true);
+    else if (a.node.nodeType === 3) setCaret(a.node, true);
+
+    afterEdit(ed);
+  }
+
+  /* ---------------- 输入时把 sqrt 变成根号 ---------------- */
+
+  function expandAtCaret(ed) {
+    var sel = window.getSelection();
+    if (!sel.rangeCount) return false;
+    var r = sel.getRangeAt(0);
+    if (!r.collapsed) return false;
+
+    var node = r.startContainer;
+    if (node.nodeType !== 3) return false;
+
+    var before = node.data.slice(0, r.startOffset);
+    var m = before.match(WORD_RE);
+    if (!m) return false;
+
+    var word = m[1];
+    var tail = m[2] || "";
+    var start = r.startOffset - word.length - tail.length;
+
+    var cut = document.createRange();
+    cut.setStart(node, start);
+    cut.setEnd(node, r.startOffset);
+    cut.deleteContents();
+
+    var a = buildAtom(SYMBOLS[word] || word);
+    cut.insertNode(a.node);
+
+    if (a.caret) {
+      var target = a.caret;
+      setCaret(target.firstChild || target, true);
+      /* Chrome 会在 input 事件结束时把光标抹回插入点之后，延迟再放一次 */
+      setTimeout(function () {
+        if (target.isConnected) setCaret(target.firstChild || target, true);
+      }, 0);
+    } else if (a.node.nodeType === 3) {
+      setCaret(a.node, true);
+    }
+    return true;
   }
 
   /* ---------------- 存档 ---------------- */
@@ -196,7 +425,7 @@
       var del = document.createElement("button");
       del.type = "button";
       del.className = "thumb-del";
-      del.textContent = "×";
+      del.textContent = "\u00d7";
       del.setAttribute("aria-label", "删除这张图");
       del.setAttribute("data-card", card.id);
       del.setAttribute("data-slot", parts[1]);
@@ -212,7 +441,7 @@
       var add = document.createElement("button");
       add.type = "button";
       add.className = "thumb-add";
-      add.textContent = "＋";
+      add.textContent = "\uff0b";
       add.setAttribute("data-add", card.id + ":" + parts[1]);
       add.setAttribute("aria-label", "再加一张图");
       box.appendChild(add);
@@ -229,9 +458,10 @@
       "</div>";
   }
 
-  function taHTML(card, key, hint) {
-    return '<textarea class="ta" data-text="' + card.id + ":" + key +
-      '" placeholder="' + esc(hint) + '">' + esc(card.text[key]) + "</textarea>";
+  function mfHTML(card, key, hint, cls) {
+    return '<div class="mf' + (cls ? " " + cls : "") + '" contenteditable="true" spellcheck="false"' +
+      ' role="textbox" data-text="' + card.id + ":" + key + '" data-ph="' + esc(hint) + '">' +
+      sanitize(card.text[key]) + "</div>";
   }
 
   function sheetHTML(card, i) {
@@ -251,7 +481,7 @@
 
     var wrong = '<div class="c c-wrong">' +
       '<div class="c-h"><span class="t-purple">' + esc(L.wrong) + "</span></div>" +
-      '<div class="c-b">' + taHTML(card, "wrong", H.wrong) + "</div></div>";
+      '<div class="c-b">' + mfHTML(card, "wrong", H.wrong) + "</div></div>";
 
     var blank = '<div class="c c-blank">' +
       '<div class="c-h"><span class="t-orange">' + esc(L.blank[0]) + '</span> <i class="t-note">' + esc(L.blank[1]) + "</i></div>" +
@@ -282,21 +512,20 @@
       '<button type="button" data-solmode="image"' + (modeText ? "" : ' class="on"') + ">" + esc(FORM.solutionModes.image) + "</button>" +
       "</span></div>" +
       '<div class="c-b">' +
-      '<div class="pane pane-text">' + taHTML(card, "solution", H.solution) + "</div>" +
+      '<div class="pane pane-text">' + mfHTML(card, "solution", H.solution, "mf-fill") + "</div>" +
       '<div class="pane pane-image">' + slotHTML(card, "solution", H.blank) + "</div>" +
       "</div></div>";
 
     var improve = '<div class="c c-improve">' +
       '<div class="c-h"><span class="t-green">' + esc(L.improve) + "</span></div>" +
-      '<div class="c-b">' + taHTML(card, "improve", H.improve) + "</div></div>";
+      '<div class="c-b">' + mfHTML(card, "improve", H.improve) + "</div></div>";
 
     var answer = '<div class="c c-answer">' +
       '<div class="c-h">' + esc(L.answer) + "</div>" +
-      '<input class="input-line" data-text="' + cid + ':answer" placeholder="' + esc(H.answer) + '" value="' +
-      esc(card.text.answer) + '"></div>';
+      '<div class="c-b">' + mfHTML(card, "answer", H.answer, "mf-line") + "</div></div>";
 
     var delBtn = state.cards.length > 1
-      ? '<button class="del" data-del="' + cid + '" type="button" title="删除这张">×</button>'
+      ? '<button class="del" data-del="' + cid + '" type="button" title="删除这张">\u00d7</button>'
       : "";
 
     return '<section class="sheet" data-card="' + cid + '">' + delBtn +
@@ -307,24 +536,11 @@
       "</div></section>";
   }
 
-  function isFill(ta) {
-    return ta.dataset && ta.dataset.text &&
-      ta.dataset.text.slice(-9) === ":solution";
-  }
-
-  function autosize(ta) {
-    if (isFill(ta)) return;
-    if (!ta.offsetParent) return;          /* 隐藏的分页先跳过，显示出来再量 */
-    ta.style.height = "auto";
-    ta.style.height = ta.scrollHeight + "px";
-  }
-
   function renderAll() {
     pages.innerHTML = state.cards.map(sheetHTML).join("");
     state.cards.forEach(function (c) {
       IMG_KEYS.forEach(function (k) { renderThumbs(c.id + ":" + k); });
     });
-    Array.prototype.forEach.call(document.querySelectorAll("#pages textarea.ta"), autosize);
   }
 
   function syncDoc() {
@@ -356,16 +572,11 @@
         "</div>";
     }
 
-    function val(s) {
-      return (s && s.trim())
-        ? '<div class="val">' + esc(s) + "</div>"
-        : '<div class="val empty">—</div>';
-    }
-
-    function box(s, cls) {
-      return (s && s.trim())
-        ? '<div class="val-box' + (cls ? " " + cls : "") + '">' + esc(s) + "</div>"
-        : '<div class="val-box empty' + (cls ? " " + cls : "") + '">—</div>';
+    function box(html, cls) {
+      var h = sanitize(html);
+      var txt = plainOf(h).trim();
+      if (!txt) return '<div class="val-box empty' + (cls ? " " + cls : "") + '">\u2014</div>';
+      return '<div class="val-box' + (cls ? " " + cls : "") + '">' + h + "</div>";
     }
 
     var checks = FORM.reasons.map(function (r) {
@@ -376,12 +587,12 @@
     var other = (card.text.reasonOther || "").trim();
 
     var hasImg = card.images.solution.length > 0;
-    var hasTxt = (card.text.solution || "").trim().length > 0;
+    var hasTxt = plainOf(card.text.solution).trim().length > 0;
     var solBody;
     if (card.solMode === "image" && hasImg) solBody = imgs(card.images.solution);
     else if (hasTxt) solBody = box(card.text.solution, "fill");
     else if (hasImg) solBody = imgs(card.images.solution);
-    else solBody = '<div class="val empty">—</div>';
+    else solBody = '<div class="val-box empty fill">\u2014</div>';
 
     return '<section class="sheet">' +
       '<div class="doc-head">' +
@@ -408,7 +619,7 @@
 
       '<div class="c c-point">' +
       '<div class="c-h"><span class="t-blue">' + esc(L.point) + "</span></div>" +
-      '<div class="c-b">' + box(card.text.point) + "</div></div>" +
+      '<div class="c-b">' + box(esc(card.text.point)) + "</div></div>" +
 
       '<div class="c c-reason">' +
       '<div class="c-h"><span class="t-red">' + esc(L.reason) + "</span></div>" +
@@ -457,7 +668,111 @@
     }, 60);
   }
 
+  /* ---------------- 数学工具条 ---------------- */
+
+  var mbarFor = null;
+
+  function placeMbar() {
+    if (!mbar) return;
+    mbar.hidden = false;
+    var a = document.querySelector(".bar");
+    var off = a ? Math.max(0, window.innerHeight - a.getBoundingClientRect().top) : 76;
+    mbar.style.bottom = off + 10 + "px";
+  }
+
+  function hideMbar() {
+    if (mbar) mbar.hidden = true;
+    mbarFor = null;
+  }
+
+  function afterEdit(ed) {
+    var key = ed.getAttribute("data-text");
+    if (!key) return;
+    var p = key.split(":");
+    var card = findCard(p[0]);
+    if (!card) return;
+    card.text[p[1]] = ed.innerHTML;
+    save();
+  }
+
+  if (mbar) {
+    mbar.addEventListener("mousedown", function (e) { e.preventDefault(); });
+
+    mbar.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-ins]");
+      if (!b) return;
+      insertAtom(b.getAttribute("data-ins"));
+    });
+  }
+
   /* ---------------- 事件 ---------------- */
+
+  pages.addEventListener("input", function (e) {
+    var t = e.target;
+
+    if (t.classList && t.classList.contains("mf")) {
+      afterEdit(t);
+      return;
+    }
+
+    if (t.dataset && t.dataset.text) {
+      var p = t.dataset.text.split(":");
+      var card = findCard(p[0]);
+      if (card) {
+        card.text[p[1]] = t.value;
+        save();
+      }
+      return;
+    }
+
+    if (t.dataset && t.dataset.doc) {
+      state[t.dataset.doc] = t.value;
+      syncDoc();
+      save();
+    }
+  });
+
+  pages.addEventListener("paste", function (e) {
+    var t = e.target;
+    if (!t.classList || !t.classList.contains("mf")) return;
+    e.preventDefault();
+    var txt = ((e.clipboardData || window.clipboardData).getData("text/plain") || "").replace(/\r/g, "");
+    var lines = txt.split("\n");
+    var frag = document.createDocumentFragment();
+    lines.forEach(function (line, i) {
+      if (i) frag.appendChild(document.createElement("br"));
+      frag.appendChild(document.createTextNode(line));
+    });
+    var sel = window.getSelection();
+    if (!sel.rangeCount) return;
+    var r = sel.getRangeAt(0);
+    r.deleteContents();
+    r.insertNode(frag);
+    afterEdit(t);
+  });
+
+  pages.addEventListener("focusin", function (e) {
+    var t = e.target;
+    if (t.classList && t.classList.contains("mf")) {
+      mbarFor = t;
+      placeMbar();
+    }
+  });
+
+  pages.addEventListener("focusout", function (e) {
+    var t = e.target;
+    if (!t.classList || !t.classList.contains("mf")) return;
+    setTimeout(function () {
+      var a = document.activeElement;
+      if (a && a.classList && a.classList.contains("mf")) return;
+      if (mbar && mbar.contains(a)) return;
+      hideMbar();
+    }, 120);
+  });
+
+  window.addEventListener("scroll", function () {
+    if (mbarFor) placeMbar();
+  }, { passive: true });
 
   pages.addEventListener("click", function (e) {
     var sb = e.target.closest("[data-solmode]");
@@ -510,7 +825,105 @@
     }
   });
 
+  var KEY_RE = /(?:^|[\s(\[{\u200b])(sqrt|cbrt|pi|theta|alpha|beta|delta|le|ge|ne|approx|times|div|pm|deg|infty|angle|perp|parallel)$/;
+
+  function doConvert(ed, node, start, word, follow) {
+    if (!node || !node.isConnected) return;
+    var end = Math.min(node.data.length, start + word.length);
+    if (end <= start) return;
+
+    var r = document.createRange();
+    r.setStart(node, start);
+    r.setEnd(node, end);
+    r.deleteContents();
+
+    var a = buildAtom(SYMBOLS[word] || word);
+    r.insertNode(a.node);
+
+    if (follow) {
+      /* 关键字后面跟的是运算符：光标放到原子后面，再补上那个字符 */
+      caretAfter(a.node);
+      var sel = window.getSelection();
+      if (sel.rangeCount) {
+        var tn = document.createTextNode(follow);
+        sel.getRangeAt(0).insertNode(tn);
+        setCaret(tn, true);
+      }
+    } else {
+      var cn = a.caret ? (a.caret.firstChild || a.caret) : a.node;
+      setCaret(cn, true);
+      setTimeout(function () {
+        if (cn.isConnected) setCaret(cn, true);
+      }, 0);
+    }
+
+    afterEdit(ed);
+  }
+
+  pages.addEventListener("beforeinput", function (e) {
+    var t = e.target;
+    if (!t.classList || !t.classList.contains("mf")) return;
+    if (e.inputType !== "insertText" || !e.data) return;
+
+    var sel = window.getSelection();
+    if (!sel.rangeCount) return;
+    var r = sel.getRangeAt(0);
+    if (!r.collapsed) return;
+
+    var node = r.startContainer;
+    if (node.nodeType !== 3) return;
+
+    var before = node.data.slice(0, r.startOffset);
+    var ch = e.data;
+
+    if (/^[A-Za-z0-9]$/.test(ch)) {
+      /* 刚打完关键字的最后一个字母 */
+      var m1 = (before + ch).match(KEY_RE);
+      if (!m1) return;
+      e.preventDefault();
+      doConvert(t, node, r.startOffset + 1 - m1[1].length, m1[1], "");
+      return;
+    }
+
+    /* 空格 / 运算符 / 括号：先把前面的关键字换成符号 */
+    var m2 = before.match(KEY_RE);
+    if (!m2) return;
+    e.preventDefault();
+    doConvert(t, node, r.startOffset - m2[1].length, m2[1], ch === "(" ? "" : ch);
+  });
+
   pages.addEventListener("keydown", function (e) {
+    var t = e.target;
+
+    if (t.classList && t.classList.contains("mf")) {
+      var sel = window.getSelection();
+      var atom = null;
+      if (sel.rangeCount) atom = atomAround(sel.getRangeAt(0).startContainer, t);
+
+      if (atom) {
+        if (e.key === " " || e.key === "Spacebar") {
+          e.preventDefault();
+          /* 根号还空着的时候按空格不算结束，省得手滑就跳出去 */
+          if ((atom.textContent || "").replace(/\u200b/g, "").length) {
+            exitAtom(atom, true);
+            afterEdit(t);
+          }
+          return;
+        }
+        if (e.key === "Enter") {
+          e.preventDefault();
+          exitAtom(atom, false);
+          lineBreak();
+          afterEdit(t);
+          return;
+        }
+      } else if (e.key === "^" || e.key === "_") {
+        e.preventDefault();
+        insertAtom(e.key === "^" ? "sup" : "sub");
+        return;
+      }
+    }
+
     var slot = e.target.closest && e.target.closest(".slot");
     if (slot && (e.key === "Enter" || e.key === " ")) {
       e.preventDefault();
@@ -519,27 +932,6 @@
         activeSlot = pendingSlot;
         fileInput.click();
       }
-    }
-  });
-
-  pages.addEventListener("input", function (e) {
-    var t = e.target;
-
-    if (t.dataset && t.dataset.text) {
-      var p = t.dataset.text.split(":");
-      var card = findCard(p[0]);
-      if (card) {
-        card.text[p[1]] = t.value;
-        if (t.tagName === "TEXTAREA") autosize(t);
-        save();
-      }
-      return;
-    }
-
-    if (t.dataset && t.dataset.doc) {
-      state[t.dataset.doc] = t.value;
-      syncDoc();
-      save();
     }
   });
 
@@ -573,6 +965,8 @@
   });
 
   document.addEventListener("paste", function (e) {
+    var t = e.target;
+    if (t.classList && t.classList.contains("mf")) return;
     var items = (e.clipboardData && e.clipboardData.items) || [];
     var files = [];
     for (var i = 0; i < items.length; i++) {
@@ -599,6 +993,7 @@
   });
 
   document.getElementById("addBtn").addEventListener("click", function () {
+    hideMbar();
     state.cards.push(emptyCard());
     renderAll();
     save();
@@ -608,16 +1003,16 @@
 
   document.getElementById("clearBtn").addEventListener("click", function () {
     if (!confirm("清空所有内容？这一步不能撤销。")) return;
+    hideMbar();
     state = defaultState();
     try { localStorage.removeItem(STORE); } catch (e) {}
     renderAll();
     window.scrollTo({ top: 0 });
   });
 
-  document.getElementById("exportBtn").addEventListener("click", exportPDF);
-
-  window.addEventListener("resize", function () {
-    Array.prototype.forEach.call(document.querySelectorAll("#pages textarea.ta"), autosize);
+  document.getElementById("exportBtn").addEventListener("click", function () {
+    hideMbar();
+    exportPDF();
   });
 
   /* ---------------- 启动 ---------------- */
