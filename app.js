@@ -1053,16 +1053,31 @@
 
   var exportCss = null;
 
+  function fetchCss(href, tries) {
+    return fetch(href, { cache: "no-cache" })
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.text();
+      })
+      .then(function (t) {
+        if (t.indexOf(".doc") < 0) throw new Error("样式内容异常");
+        return t;
+      })
+      .catch(function (e) {
+        if (tries <= 0) throw e;
+        return new Promise(function (res) { setTimeout(res, 800); })
+          .then(function () { return fetchCss(href, tries - 1); });
+      });
+  }
+
   function loadExportCss() {
     if (exportCss) return Promise.resolve(exportCss);
     var link = document.querySelector('link[href*="print.css"]');
     var href = link ? link.href : "print.css";
-    return fetch(href, { cache: "no-cache" })
-      .then(function (r) { return r.text(); })
-      .then(function (t) {
-        exportCss = t;
-        return t;
-      });
+    return fetchCss(href, 2).then(function (t) {
+      exportCss = t;
+      return t;
+    });
   }
 
   function collectPages() {
@@ -1186,7 +1201,7 @@
       })
       .catch(function (e) {
         busy(false);
-        alert("出图失败了：" + (e && e.message ? e.message : e) + "\n可以先改用「PDF」导出。");
+        alert("出图失败了：" + (e && e.message ? e.message : e) + "\n刷新一下页面再试，或者改用「PDF」导出。");
       });
   }
 
@@ -1239,7 +1254,7 @@
       })
       .catch(function (e) {
         busy(false);
-        alert("出图失败了：" + (e && e.message ? e.message : e) + "\n可以先改用「PDF」导出。");
+        alert("出图失败了：" + (e && e.message ? e.message : e) + "\n刷新一下页面再试，或者改用「PDF」导出。");
       });
   }
 
