@@ -42,11 +42,11 @@ const FORM = {
     draft: "点击上传 / 拖进来 / Ctrl+V 粘贴",
     point: "选一个，或者自己打",
     reasonOther: "其他（可选）",
-    solution: "写解题过程，或者切到「贴图」传手写稿",
+    solution: "写解题过程：打 sqrt 空格就是根号，^ 是上标；也可以切到「贴图」传手写稿",
     improve: "下次怎么避免？",
-    answer: "如 -5/9",
+    answer: "如 -5/9 或 √3/2",
     blank: "点击上传 / 拖进来 / Ctrl+V 粘贴",
-    wrong: "当时卡在哪一步"
+    wrong: "当时卡在哪一步，可以直接打公式"
   },
 
   // 解法里两种方式的按钮文字
