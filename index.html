@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#f5f5f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
 <title>错题卡</title>
-<link rel="stylesheet" href="styles.css?v=20261208k">
-<link rel="stylesheet" href="print.css?v=20261208k">
+<link rel="stylesheet" href="styles.css?v=20261208m">
+<link rel="stylesheet" href="print.css?v=20261208m">
 </head>
 <body>
 
@@ -16,10 +16,23 @@
 <datalist id="pointList"></datalist>
 
 <div class="bar">
-  <button class="btn ghost" id="addBtn" type="button">＋ 添加一道</button>
+  <div class="addgrp">
+    <button class="btn ghost" id="addBtn" type="button">＋ 添加</button>
+    <input class="count" id="pageCount" type="number" min="1" max="30" value="1" inputmode="numeric" aria-label="一次添加几张">
+    <span class="countunit">张</span>
+  </div>
   <button class="btn ghost" id="clearBtn" type="button">清空</button>
-  <button class="btn primary" id="exportBtn" type="button">导出 PDF</button>
+  <div class="expwrap">
+    <button class="btn primary" id="exportBtn" type="button">导出</button>
+    <div class="menu" id="exportMenu" hidden>
+      <button type="button" data-mode="pdf"><b>PDF</b><span>一页一张，A4 版</span></button>
+      <button type="button" data-mode="png"><b>单张图片</b><span>每页导出一张 PNG</span></button>
+      <button type="button" data-mode="long"><b>长图</b><span>所有页拼成一张长图</span></button>
+    </div>
+  </div>
 </div>
+
+<div class="toast" id="toast" hidden></div>
 
 <div class="mbar" id="mbar" hidden>
   <button type="button" data-ins="sqrt" title="根号">√</button>
@@ -36,11 +49,11 @@
   <button type="button" data-ins="÷" title="除">÷</button>
 </div>
 
-<div id="print-root"></div>
+<div id="print-root" class="doc"></div>
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="config.js?v=20261208k"></script>
-<script src="app.js?v=20261208k"></script>
+<script src="config.js?v=20261208m"></script>
+<script src="app.js?v=20261208m"></script>
 </body>
 </html>
