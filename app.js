@@ -281,7 +281,13 @@
       "</div></section>";
   }
 
+  function isFill(ta) {
+    return ta.dataset && ta.dataset.text &&
+      ta.dataset.text.slice(-9) === ":solution";
+  }
+
   function autosize(ta) {
+    if (isFill(ta)) return;      // 正确解法那一格靠撑满，不自动长高
     ta.style.height = "auto";
     ta.style.height = ta.scrollHeight + "px";
   }
