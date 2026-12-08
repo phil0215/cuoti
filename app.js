@@ -825,7 +825,7 @@
     }
   });
 
-  var KEY_RE = /(?:^|[^\w])(sqrt|cbrt|pi|theta|alpha|beta|delta|le|ge|ne|approx|times|div|pm|deg|infty|angle|perp|parallel)$/;
+  var KEY_RE = /(?:^|[^\w]|\d)(sqrt|cbrt|pi|theta|alpha|beta|delta|le|ge|ne|approx|times|div|pm|deg|infty|angle|perp|parallel)$/;
 
   function doConvert(ed, node, start, word, follow) {
     if (!node || !node.isConnected) return;
@@ -877,9 +877,12 @@
     var ch = e.data;
 
     if (/^[A-Za-z0-9]$/.test(ch)) {
-      /* 刚打完关键字的最后一个字母 */
+      /* 刚打完关键字的最后一个字母：只有 sqrt / cbrt 打完立刻变，
+         其它词（pi / perp / times…）等空格或运算符再变，
+         否则 "perpendicular" 会被拆成 "⊥endicular" */
       var m1 = (before + ch).match(KEY_RE);
       if (!m1) return;
+      if (m1[1] !== "sqrt" && m1[1] !== "cbrt") return;
       e.preventDefault();
       doConvert(t, node, r.startOffset + 1 - m1[1].length, m1[1], "");
       return;
