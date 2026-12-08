@@ -825,7 +825,7 @@
     }
   });
 
-  var KEY_RE = /(?:^|[\s(\[{\u200b])(sqrt|cbrt|pi|theta|alpha|beta|delta|le|ge|ne|approx|times|div|pm|deg|infty|angle|perp|parallel)$/;
+  var KEY_RE = /(?:^|[^\w])(sqrt|cbrt|pi|theta|alpha|beta|delta|le|ge|ne|approx|times|div|pm|deg|infty|angle|perp|parallel)$/;
 
   function doConvert(ed, node, start, word, follow) {
     if (!node || !node.isConnected) return;
@@ -1116,7 +1116,7 @@
       var sheets = Array.prototype.slice.call(root.querySelectorAll(".sheet"));
       var pages = sheets.map(function (sh) {
         var h = Math.max(sh.getBoundingClientRect().height, A4H - PAD * 2);
-        return { html: sh.outerHTML, h: Math.ceil(h) };
+        return { node: sh, h: Math.ceil(h) };
       });
       root.classList.remove("measuring");
       return pages;
@@ -1127,14 +1127,20 @@
     var W = EXPORT_W;
     var H = Math.ceil(page.h + PAD * 2);
 
+    /* 必须序列化成合法 XML：<br> 之类的空标签在 SVG 里不能单写 */
+    var html = new XMLSerializer().serializeToString(page.node);
+
     var svg =
       '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '">' +
       '<foreignObject x="0" y="0" width="' + W + '" height="' + H + '">' +
       '<div xmlns="http://www.w3.org/1999/xhtml" class="doc" style="width:' + W +
       'px;height:' + H + 'px;overflow:hidden;">' +
       "<style>" + css + "</style>" +
-      page.html +
+      html +
       "</div></foreignObject></svg>";
+
+    /* 用 data: 而不是 blob:，blob 会让 canvas 被标记为污染、toBlob 失败 */
+    var url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 
     return new Promise(function (resolve, reject) {
       var img = new Image();
@@ -1149,7 +1155,7 @@
         resolve(c);
       };
       img.onerror = function () { reject(new Error("页面渲染失败")); };
-      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      img.src = url;
     });
   }
 
