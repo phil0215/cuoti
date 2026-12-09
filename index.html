@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#f5f5f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
 <title>错题卡</title>
-<link rel="stylesheet" href="styles.css?v=20261208t">
-<link rel="stylesheet" href="print.css?v=20261208t">
+<link rel="stylesheet" href="styles.css?v=20261209a">
+<link rel="stylesheet" href="print.css?v=20261209a">
 </head>
 <body>
 
@@ -42,10 +42,25 @@
     <div class="ink-row" id="inkRow"></div>
   </div>
 
+  <div class="p-sec">
+    <label class="sw-row">
+      <span>打开时自动继续上次的草稿</span>
+      <input type="checkbox" id="autoResume">
+    </label>
+    <div class="p-tip">默认关：每次打开都是全新一张，要接着写点顶部「继续」</div>
+  </div>
+
   <div class="p-sec p-last">
     <button class="p-btn" id="desmosBtn" type="button">打开 Desmos 计算器</button>
     <div class="p-tip">在软件内打开，画完截图可以直接粘到草稿里</div>
+    <div class="p-note">草稿只存在这台设备的浏览器里（不走服务器、不用登录）。别人打开同一个网址看到的是空白一张，不会看到你写的东西。</div>
   </div>
+</div>
+
+<div class="resume" id="resumeBar" hidden>
+  <span class="r-txt">上次的草稿 · <b id="resumeN">1</b> 张</span>
+  <button class="r-go" id="resumeGo" type="button">继续</button>
+  <button class="r-drop" id="resumeDrop" type="button">不要了</button>
 </div>
 
 <div class="desmos" id="desmosLayer" hidden>
@@ -102,7 +117,7 @@
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="config.js?v=20261208t"></script>
-<script src="app.js?v=20261208t"></script>
+<script src="config.js?v=20261209a"></script>
+<script src="app.js?v=20261209a"></script>
 </body>
 </html>
