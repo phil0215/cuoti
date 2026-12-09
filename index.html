@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#f5f5f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
 <title>错题卡</title>
-<link rel="stylesheet" href="styles.css?v=20261209b">
-<link rel="stylesheet" href="print.css?v=20261209b">
+<link rel="stylesheet" href="styles.css?v=20261209c">
+<link rel="stylesheet" href="print.css?v=20261209c">
 </head>
 <body>
 
@@ -17,6 +17,11 @@
   <span class="setbtn-dot"><i></i><i></i><i></i></span>
   <span class="setbtn-t">功能</span>
 </button>
+
+<div class="modeseg" id="modeSeg" role="tablist" aria-label="错题本类型">
+  <button type="button" data-card-mode="math" class="on">数学</button>
+  <button type="button" data-card-mode="read">阅读</button>
+</div>
 
 <div class="panel" id="lookPanel" hidden>
   <div class="p-head">
@@ -124,7 +129,7 @@
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="config.js?v=20261209b"></script>
-<script src="app.js?v=20261209b"></script>
+<script src="config.js?v=20261209c"></script>
+<script src="app.js?v=20261209c"></script>
 </body>
 </html>
