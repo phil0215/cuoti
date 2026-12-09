@@ -342,3 +342,31 @@
 .doc .val-box{font-size:calc(9.5pt * var(--fs,1))}
 .doc .c-answer .c-h{font-size:calc(9.5pt * var(--fs,1))}
 .doc .c-answer .val-box{font-size:calc(10pt * var(--fs,1))}
+
+/* ---------- 阅读错题本 ---------- */
+
+.doc .col.left .c-board{flex:1.7 1 0; display:flex; flex-direction:column}
+.doc .col.left .c-board > .c-b{flex:1; min-height:0; position:relative}
+
+.doc .col.left .c-sol{flex:1.25 1 0}
+.doc .col.left .c-blank{flex:1 1 0}
+
+.doc .col.right .c-cod,
+.doc .col.right .c-improve,
+.doc .col.right .c-trans,
+.doc .col.right .c-right,
+.doc .col.right .c-wrongopt,
+.doc .col.right .c-vocab{
+  flex:1 1 0;
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+}
+.doc .col.right .c > .c-b{flex:1; min-height:0; display:flex}
+.doc .col.right .c-improve .val-box,
+.doc .col.right .c-cod .val-box,
+.doc .col.right .c-trans .val-box,
+.doc .col.right .c-right .val-box,
+.doc .col.right .c-wrongopt .val-box,
+.doc .col.right .c-vocab .val-box{flex:1; min-height:0; padding:1.6mm 2.5mm}
+
