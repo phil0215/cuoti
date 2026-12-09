@@ -370,8 +370,9 @@
     }
 
     if (saved && hasContent(saved)) {
-      if (LOOK.auto) {          /* 自己开了「自动继续」，就直接接上 */
+      if (LOOK.auto) {          /* 默认直接接上：刷新、更新代码都不丢内容 */
         state = saved;
+        toast("已恢复上次写的内容", 1600);
         return;
       }
       pendingSaved = saved;
@@ -381,6 +382,20 @@
 
     state = saved || defaultState();
   }
+
+  /* 关页面/切后台时立刻落盘，避免最后几个字没写上 */
+  function flushSave() {
+    if (pendingSaved) return;
+    clearTimeout(saveTimer);
+    try {
+      localStorage.setItem(storeKey(), JSON.stringify(state));
+      warnedQuota = false;
+    } catch (e) {}
+  }
+  window.addEventListener("pagehide", flushSave);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") flushSave();
+  });
 
   function save() {
     if (pendingSaved) return;      /* 还没决定要不要继续，别把旧草稿冲掉 */
@@ -1382,7 +1397,7 @@
     { id: "moss", name: "墨绿", color: "#1f4437" }
   ];
 
-  var LOOK = { tpl: "beige", font: "sys", size: 100, ink: "ink", auto: false };
+  var LOOK = { tpl: "beige", font: "sys", size: 100, ink: "ink", auto: true };
 
   function pick(list, id) {
     for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
@@ -1399,7 +1414,7 @@
         LOOK.ink = pick(INKS, o.ink).id;
         var n = parseInt(o.size, 10);
         LOOK.size = n && n >= 90 && n <= 125 ? n : 100;
-        LOOK.auto = o.auto === true;
+        LOOK.auto = o.auto !== false;
       }
     } catch (e) { /* 读不到就按默认来 */ }
   }
@@ -1905,4 +1920,10 @@
   renderPoints();
   renderAll();
   showResume();
+
+  /* 上次停在某个模式里、而且写过东西：刷新后直接回到那个模式，不先进首页 */
+  try {
+    var lastMode = localStorage.getItem(MODE_STORE);
+    if (lastMode && hasContent(state) && homeEl) homeEl.hidden = true;
+  } catch (e) {}
 })();
