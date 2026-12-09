@@ -370,3 +370,28 @@
 .doc .col.right .c-wrongopt .val-box,
 .doc .col.right .c-vocab .val-box{flex:1; min-height:0; padding:1.6mm 2.5mm}
 
+
+
+/* ---------- 按内容裁高（普通导出用；空白模板不受影响） ---------- */
+
+.doc.natural .sheet{min-height:0}
+.doc.natural .cols{flex:0 0 auto; align-items:flex-start}
+.doc.natural .col.left .c,
+.doc.natural .col.right .c{flex:0 0 auto}
+
+/* 没贴图的格子压成一条窄带，别留大片空 */
+.doc.natural .c-b:has(.ph){min-height:14mm}
+/* 贴了图：高度跟着图走 */
+.doc.natural .c-b:has(.imgs){position:static; overflow:visible}
+.doc.natural .c-b:has(.imgs) .imgs{position:static; display:flex; padding:1mm 0}
+.doc.natural .c-b:has(.imgs) .imgs img{max-height:72mm; max-width:100%; width:auto}
+/* 空白字段只留标题那一行，不留空盒子 */
+.doc.natural .val-box{min-height:13mm}
+.doc.natural .val-box.empty{display:none}
+.doc.natural .c-b{min-height:0}
+.doc.natural .c-sol{display:block}
+.doc.natural .c-sol > .c-b{display:block; position:static}
+.doc.natural .c-sol .val-box{flex:0 0 auto}
+.doc.natural .col.right .c,
+.doc.natural .col.right .c > .c-b,
+.doc.natural .col.right .val-box{flex:0 0 auto}
