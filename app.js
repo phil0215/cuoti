@@ -646,8 +646,8 @@
     document.getElementById("print-root").innerHTML = state.cards.map(printSheet).join("");
   }
 
-  function exportPDF() {
-    buildPrint();
+  function printVia(build) {
+    build();
 
     var imgs = Array.prototype.slice.call(document.querySelectorAll("#print-root img"));
     var waits = imgs.map(function (im) {
@@ -662,10 +662,30 @@
     setTimeout(function () {
       Promise.all(waits).then(function () {
         btn.disabled = false;
-        btn.textContent = "导出 PDF";
+        btn.textContent = "导出";
         window.print();
       });
     }, 60);
+  }
+
+  function exportPDF() {
+    printVia(buildPrint);
+  }
+
+  /* 空白模板：一页结构完整但全空的卡片，打印出来手写用 */
+  function buildBlank() {
+    var blank = {
+      id: "blank",
+      text: {},
+      images: { draft: [], blank: [], solution: [] },
+      reasons: [],
+      solMode: "text"
+    };
+    document.getElementById("print-root").innerHTML = printSheet(blank);
+  }
+
+  function exportBlank() {
+    printVia(buildBlank);
   }
 
   /* ---------------- 数学工具条 ---------------- */
@@ -1038,6 +1058,7 @@
     if (mode === "pdf") exportPDF();
     else if (mode === "png") exportImages();
     else if (mode === "long") exportLong();
+    else if (mode === "blank") exportBlank();
   });
 
   document.addEventListener("click", function () {
