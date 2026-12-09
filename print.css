@@ -410,3 +410,9 @@
 }
 .doc .frac > .num{padding:0 .2em .1em}
 .doc .frac > .den{border-top:0.3mm solid currentColor; padding:.1em .2em 0}
+
+
+/* ---------- 数学：解法两栏 ---------- */
+.doc .sol-duo-print{display:flex; gap:4mm; align-items:flex-start}
+.doc .sol-duo-print .sol-cell{flex:1 1 0; min-width:0}
+.doc .sol-duo-print .sol-cell + .sol-cell{border-left:0.3mm solid #e3d6bc; padding-left:4mm}
