@@ -6,22 +6,73 @@
 <meta name="theme-color" content="#f5f5f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
 <title>错题卡</title>
-<link rel="stylesheet" href="styles.css?v=20261209c">
-<link rel="stylesheet" href="print.css?v=20261209c">
+<link rel="stylesheet" href="styles.css?v=20261209d">
+<link rel="stylesheet" href="print.css?v=20261209d">
 </head>
 <body>
 
+<div class="home" id="home">
+  <div class="home-wrap">
+
+    <div class="home-head">
+      <div class="home-mark">错</div>
+      <div class="home-words">
+        <h1>错题本</h1>
+        <p>一道题，一页纸。</p>
+      </div>
+    </div>
+
+    <div class="tiles">
+
+      <button class="tile" data-enter="math" type="button">
+        <span class="tile-ico tile-ico-math">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <path d="M4 33h32" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M5 8h30" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".28"/>
+            <path d="M20 5v30" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".28"/>
+            <path d="M7 31c6.5 0 9-22 16-22 6.4 0 8.6 14 12 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="26" cy="9" r="2.2" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="tile-body">
+          <span class="tile-t">数学</span>
+          <span class="tile-d">草稿 · 考点 · 死因 · 解法 · 答案</span>
+        </span>
+        <span class="tile-go">开始<i>→</i></span>
+      </button>
+
+      <button class="tile" data-enter="read" type="button">
+        <span class="tile-ico tile-ico-read">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <path d="M9 8h16.5c2 0 3.5 1.5 3.5 3.5V33H12.5C10.6 33 9 31.4 9 29.5V8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M9 29.5c0-1.9 1.6-3.5 3.5-3.5H29" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            <path d="M14 14h9M14 18h11M14 22h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="tile-body">
+          <span class="tile-t">阅读</span>
+          <span class="tile-d">原题 · 解法 · 考点翻译 · 生词</span>
+        </span>
+        <span class="tile-go">开始<i>→</i></span>
+      </button>
+
+    </div>
+
+    <p class="home-note">不用登录 · 数据只在这台设备的浏览器里</p>
+  </div>
+</div>
+
 <div id="stage">
+
+<button class="backbtn" id="backBtn" type="button" aria-label="回到首页">
+  <i>‹</i>首页
+</button>
 
 <button class="setbtn" id="setBtn" type="button" aria-expanded="false" aria-controls="lookPanel">
   <span class="setbtn-dot"><i></i><i></i><i></i></span>
   <span class="setbtn-t">功能</span>
 </button>
 
-<div class="modeseg" id="modeSeg" role="tablist" aria-label="错题本类型">
-  <button type="button" data-card-mode="math" class="on">数学</button>
-  <button type="button" data-card-mode="read">阅读</button>
-</div>
 
 <div class="panel" id="lookPanel" hidden>
   <div class="p-head">
@@ -57,9 +108,12 @@
     <div class="p-tip">默认关：每次打开都是全新一张，要接着写点顶部「继续」</div>
   </div>
 
-  <div class="p-sec p-last">
+  <div class="p-sec p-desmos">
     <button class="p-btn" id="desmosBtn" type="button">打开 Desmos（分屏）</button>
     <div class="p-tip">CollegeBoard 版，开在右边，拖中间那条线能调两边的大小</div>
+  </div>
+
+  <div class="p-sec p-last p-note-sec">
     <div class="p-note">草稿只存在这台设备的浏览器里（不走服务器、不用登录）。别人打开同一个网址看到的是空白一张，不会看到你写的东西。</div>
   </div>
 </div>
@@ -129,7 +183,7 @@
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="config.js?v=20261209c"></script>
-<script src="app.js?v=20261209c"></script>
+<script src="config.js?v=20261209d"></script>
+<script src="app.js?v=20261209d"></script>
 </body>
 </html>
