@@ -843,33 +843,19 @@
       '<div class="doc natural">' + state.cards.map(printSheet).join("") + "</div>";
   }
 
-  function printVia(build) {
-    build();
-
-    var imgs = Array.prototype.slice.call(document.querySelectorAll("#print-root img"));
-    var waits = imgs.map(function (im) {
-      if (im.complete && im.naturalWidth) return Promise.resolve();
-      return new Promise(function (r) { im.onload = r; im.onerror = r; });
-    });
-
-    var btn = document.getElementById("exportBtn");
-    btn.disabled = true;
-    btn.textContent = "准备中…";
-
-    setTimeout(function () {
-      Promise.all(waits).then(function () {
-        btn.disabled = false;
-        btn.textContent = "导出";
-        window.print();
-      });
-    }, 60);
-  }
+  /* 老版的 window.print 路径已彻底移除：导出一律生成文件，不再弹打印框 */
 
   /* ---------------- 真·PDF（自己写，不弹打印框） ---------------- */
 
+  /* 只有 iPad / iPhone / 安卓手机才走「保存到文件」小卡；
+     电脑一律直接下载（鸿蒙电脑带触屏也不能当成平板，否则会弹出系统分享/打印面板） */
   var TOUCH_UI = (function () {
     var ua = navigator.userAgent || "";
-    return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (/iPad|iPhone|iPod/.test(ua)) return true;
+    if (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) return true;
+    if (/Android/.test(ua) && /Mobile/.test(ua) &&
+        Math.min(screen.width, screen.height) < 600) return true;
+    return false;
   })();
 
   function jpegOf(canvas) {
@@ -1090,10 +1076,6 @@
     };
     naturalLayout = false;
     document.getElementById("print-root").innerHTML = '<div class="doc">' + printSheet(blank) + "</div>";
-  }
-
-  function exportBlank() {
-    printVia(buildBlank);
   }
 
   /* ---------------- 数学工具条 ---------------- */
