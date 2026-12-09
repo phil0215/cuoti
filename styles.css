@@ -431,13 +431,22 @@ sup, sub{font-size:.72em; line-height:1}
 .c-sol .pane .mf{flex:1; min-height:230px}
 .c-sol .pane .slot{flex:1; min-height:230px}
 
-/* 数学：解法左右分家，中间一条竖线 */
+/* 数学：解法左右两栏，各自选「打字 / 贴图」，中间一条竖线 */
 .c-sol.sol-split .c-b{display:flex; flex-direction:row; gap:0; align-items:stretch}
-.c-sol.sol-split .pane{display:flex; flex-direction:column; min-height:0}
-.c-sol.sol-split .pane-text{flex:1 1 56%; padding-right:12px}
-.c-sol.sol-split .pane-image{flex:1 1 44%; border-left:1px solid var(--field-line,#e3d6bc); padding-left:12px}
-.c-sol.sol-split .pane .mf,
-.c-sol.sol-split .pane .slot{flex:1 1 auto; min-height:210px}
+.sol-duo{display:flex; width:100%; min-height:0}
+.sol-pane{flex:1 1 50%; min-width:0; display:flex; flex-direction:column; gap:6px}
+.sol-pane:first-child{padding-right:12px}
+.sol-pane + .sol-pane{border-left:1px solid var(--field-line,#e3d6bc); padding-left:12px}
+.pane-seg{display:flex; justify-content:flex-end}
+.pane-body{flex:1 1 auto; display:flex; min-height:0}
+.pane-body .pane-text,
+.pane-body .pane-image{flex:1 1 auto; min-width:0; display:flex; flex-direction:column}
+.sol-pane.mode-text .pane-image{display:none}
+.sol-pane.mode-image .pane-text{display:none}
+.sol-pane .pane-text .mf{flex:1 1 auto; min-height:200px}
+.sol-pane .pane-image .slot{flex:1 1 auto; min-height:200px}
+
+.seg-mini button{padding:2px 9px; font-size:12px; border-radius:6px}
 
 /* 分式 */
 .frac{
