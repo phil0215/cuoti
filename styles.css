@@ -1316,3 +1316,24 @@ body.mode-read .p-desmos{display:none}
   .backbtn{background:rgba(24,24,26,.72)}
 }
 
+
+
+/* ---------- 移动端：PDF 已生成的小卡 ---------- */
+.pdfsheet{
+  position:fixed; inset:0; z-index:80;
+  background:rgba(28,25,22,.34);
+  display:flex; align-items:flex-end; justify-content:center;
+  padding:18px 16px calc(18px + env(safe-area-inset-bottom));
+  -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px);
+}
+.pdfcard{
+  width:100%; max-width:420px; box-sizing:border-box;
+  background:var(--card,#fdf9ee); color:var(--ink,#1a1a1a);
+  border-radius:18px; padding:20px 20px 16px;
+  box-shadow:0 14px 44px rgba(20,18,16,.28);
+  display:flex; flex-direction:column; gap:10px;
+}
+.pdfcard-t{font-size:15px; font-weight:700; letter-spacing:.2px}
+.pdfcard-s{font-size:12px; opacity:.6; line-height:1.5; word-break:break-all}
+.pdfcard-go{margin-top:6px; width:100%; height:46px}
+.pdfcard-x{width:100%; height:42px}
