@@ -1149,11 +1149,8 @@
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
     if (exportMenu) exportMenu.hidden = true;
-    if (lookPanel && !lookPanel.hidden) openPanel(false);
-    if (desmosLayer && !desmosLayer.hidden) {
-      closeDesmos();
-      if (desmosFrame) desmosFrame.src = "about:blank";
-    }
+    if (lookPanel && !lookPanel.hidden) { openPanel(false); return; }
+    if (splitOpen) closeDesmos();
   });
 
   /* ---------------- 外观：模板 / 字体 / 字号 / 颜色 ---------------- */
@@ -1321,27 +1318,137 @@
     applyLook();
   });
 
-  /* ---------------- Desmos ---------------- */
+  /* ---------------- Desmos（左右分栏） ---------------- */
 
-  var desmosLayer = document.getElementById("desmosLayer");
+  var DESMOS_URL = "https://www.desmos.com/testing/collegeboard/graphing?lang=en";
+  var SPLIT_STORE = "cuoti:split:v1";
+
+  var desmosPane = document.getElementById("desmosPane");
   var desmosFrame = document.getElementById("desmosFrame");
+  var splitBar = document.getElementById("splitBar");
+
+  var splitOpen = false;
+  var split = { w: 0.56, h: 0.52 };   /* 左右分栏记宽度比例，上下分栏记高度比例 */
+
+  function loadSplit() {
+    try {
+      var o = JSON.parse(localStorage.getItem(SPLIT_STORE) || "{}");
+      if (o && o.w > 0.2 && o.w < 0.9) split.w = o.w;
+      if (o && o.h > 0.2 && o.h < 0.9) split.h = o.h;
+    } catch (e) {}
+  }
+
+  function saveSplit() {
+    try { localStorage.setItem(SPLIT_STORE, JSON.stringify(split)); } catch (e) {}
+  }
+
+  function splitVertical() {
+    return window.innerWidth < 760;
+  }
+
+  function applySplit() {
+    var body = document.body;
+    body.classList.toggle("split", splitOpen && !splitVertical());
+    body.classList.toggle("splitv", splitOpen && splitVertical());
+    if (!splitOpen) {
+      document.documentElement.style.removeProperty("--split-w");
+      document.documentElement.style.removeProperty("--split-h");
+      body.classList.remove("split-narrow");
+      return;
+    }
+    if (splitVertical()) {
+      var h = Math.round(window.innerHeight * split.h);
+      document.documentElement.style.setProperty("--split-h", h + "px");
+      body.classList.remove("split-narrow");
+    } else {
+      var w = Math.round(window.innerWidth * split.w);
+      document.documentElement.style.setProperty("--split-w", w + "px");
+      body.classList.toggle("split-narrow", w < 700);
+    }
+  }
 
   function openDesmos() {
     if (!desmosFrame.getAttribute("src") || desmosFrame.getAttribute("src") === "about:blank") {
-      desmosFrame.src = "https://www.desmos.com/calculator";
+      desmosFrame.src = DESMOS_URL;
     }
-    desmosLayer.hidden = false;
-    document.body.style.overflow = "hidden";
+    var saved = null;
+    try { saved = localStorage.getItem(SPLIT_STORE); } catch (e) {}
+    if (!saved) {
+      /* 第一次打开：让 Desmos 至少留出 520px，别把它挤坏 */
+      if (splitVertical()) {
+        split.h = 0.55;
+      } else {
+        var f = (window.innerWidth - 520) / window.innerWidth;
+        split.w = Math.min(0.66, Math.max(0.34, f));
+      }
+    }
+    splitOpen = true;
     openPanel(false);
+    hideMbar();
+    applySplit();
   }
 
   function closeDesmos() {
-    desmosLayer.hidden = true;
-    document.body.style.overflow = "";
+    splitOpen = false;
+    applySplit();
   }
 
   document.getElementById("desmosBtn").addEventListener("click", openDesmos);
   document.getElementById("desmosClose").addEventListener("click", closeDesmos);
+
+  /* 拖动中间那条线调比例 */
+
+  var dragging = false;
+
+  function onDrag(e) {
+    if (!dragging || !splitOpen) return;
+    if (splitVertical()) {
+      var h = e.clientY / window.innerHeight;
+      split.h = Math.min(0.82, Math.max(0.22, h));
+    } else {
+      var w = e.clientX / window.innerWidth;
+      split.w = Math.min(0.82, Math.max(0.22, w));
+    }
+    applySplit();
+  }
+
+  var dragShield = document.getElementById("dragShield");
+
+  function endDrag() {
+    if (!dragging) return;
+    dragging = false;
+    if (splitBar) splitBar.classList.remove("on");
+    if (dragShield) dragShield.classList.remove("on");
+    document.body.style.userSelect = "";
+    saveSplit();
+  }
+
+  if (splitBar) {
+    splitBar.addEventListener("pointerdown", function (e) {
+      if (!splitOpen) return;
+      dragging = true;
+      splitBar.classList.add("on");
+      if (dragShield) dragShield.classList.add("on");
+      document.body.style.userSelect = "none";
+      e.preventDefault();
+    });
+  }
+
+  if (dragShield) {
+    dragShield.addEventListener("pointermove", onDrag);
+    dragShield.addEventListener("pointerup", endDrag);
+    dragShield.addEventListener("pointercancel", endDrag);
+    dragShield.addEventListener("mousemove", function (e) { if (dragging) onDrag(e); });
+    dragShield.addEventListener("mouseup", endDrag);
+    dragShield.addEventListener("touchmove", function (e) {
+      if (!dragging) return;
+      if (e.touches && e.touches[0]) onDrag({ clientX: e.touches[0].clientX, clientY: e.touches[0].clientY });
+      e.preventDefault();
+    }, { passive: false });
+    dragShield.addEventListener("touchend", endDrag);
+  }
+
+  window.addEventListener("resize", function () { if (splitOpen) applySplit(); });
 
   /* ---------------- 出图：单页 PNG / 长图 ---------------- */
 
@@ -1586,6 +1693,7 @@
   /* ---------------- 启动 ---------------- */
 
   loadLook();
+  loadSplit();
   buildLookUI();
   applyLook();
 
