@@ -4,8 +4,8 @@
 
 const FORM = {
   // 每页顶部默认值，页面上可以直接改
-  grade: "TD",
-  unit: "1",
+  grade: "",
+  unit: "",
 
   // 死因选项，可增删
   reasons: [
