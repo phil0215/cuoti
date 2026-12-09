@@ -421,14 +421,15 @@
 /* ---------- 导出：两栏都被平均撑满，页底不留一条空白 ---------- */
 .doc.fit .sheet{height:100%; display:flex; flex-direction:column}
 .doc.fit .cols{flex:1 1 auto; align-items:stretch}
-.doc.fit .col{min-height:0; display:flex; flex-direction:column}
-.doc.fit .col .c{flex:1 1 auto; display:flex; flex-direction:column; min-height:0}
+.doc.fit .col{min-height:0; display:flex; flex-direction:column; justify-content:space-between}
+.doc.fit .col .c{flex:0 0 auto; display:flex; flex-direction:column; min-height:0}
 .doc.fit .col .c > .c-b{flex:1; min-height:0}
 .doc.fit .col .c-b:has(.imgs){display:flex; align-items:center; justify-content:center}
 .doc.fit .col .c-answer{flex-direction:row; align-items:center; gap:3mm}
 .doc.fit .col .c-answer > .val-box{flex:1 1 auto; min-width:0}
-.doc.fit .col .c-sol .c-b > .sol-duo-print{flex:1; align-items:center}
+.doc.fit .col .c-sol .c-b > .sol-duo-print{flex:1; align-items:stretch}
 .doc.fit .sol-duo-print .sol-cell{display:flex; flex-direction:column; justify-content:center; height:100%}
+.doc.fit .sol-duo-print .sol-cell > *{width:100%; max-width:100%}
 
 /* 阅读：右栏六格平均撑满 */
 .doc.fit.doc-read .col.right .c{flex:1 1 0; display:flex; flex-direction:column}
@@ -443,3 +444,7 @@
 
 /* 答案框要撑开整行 */
 .doc.natural .col.right .c-answer .val-box{flex:1 1 auto; min-width:0}
+
+/* 阅读：六格平均撑满（卡片自己长高，不是靠空隙） */
+.doc.fit.doc-read .col .c{flex:1 1 auto}
+.doc.fit.doc-read .col{justify-content:flex-start}
