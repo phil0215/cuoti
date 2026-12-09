@@ -2052,6 +2052,10 @@
           });
           raw = Math.max(mh, raw);
           var h = Math.max(Math.ceil(raw) + 10, 440);
+          var hc = Math.ceil(sh.getBoundingClientRect().height);
+          h = Math.max(hc, Math.ceil(mh)) + 10;
+          /* 阅读没有算式，空页也要给足整张纸，方便手写/贴图 */
+          if (MODE === "read") h = Math.max(h, A4H - PAD * 2);
           return { node: sh, h: h };
         }
         return { node: sh, h: Math.ceil(Math.max(raw, A4H - PAD * 2)) };
