@@ -956,56 +956,89 @@
   }
 
   /* 平板/手机：先给一个「保存」按钮，点了才算用户手势，分享才不被 Safari 拦 */
-  function showPDFSheet(blob, name, pages) {
-    var url = URL.createObjectURL(blob);
+  /* 保存用的小卡：只在触屏上出现，点了才算手势，系统才允许存文件 */
+  function thumbOf(blob) {
+    return new Promise(function (resolve) {
+      var img = new Image();
+      var url = URL.createObjectURL(blob);
+      img.onload = function () {
+        var w = 260, h = Math.round(img.height * w / img.width);
+        var c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        var ctx = c.getContext("2d");
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL("image/jpeg", 0.8));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve(""); };
+      img.src = url;
+    });
+  }
+
+  function showSaveSheet(opt) {
     var wrap = document.createElement("div");
     wrap.className = "pdfsheet";
+    var preview = opt.preview
+      ? '<img class="pdfcard-pv" src="' + opt.preview + '" alt="">'
+      : "";
     wrap.innerHTML =
-      '<div class="pdfcard" role="dialog" aria-label="PDF 已生成">' +
-      '<div class="pdfcard-t">PDF 已生成</div>' +
-      '<div class="pdfcard-s">' + pages + ' 页 · A4 · ' + name + '</div>' +
-      '<button class="btn primary pdfcard-go" type="button">保存到「文件」</button>' +
+      '<div class="pdfcard" role="dialog" aria-label="已生成">' +
+      '<div class="pdfcard-t">' + opt.title + '</div>' +
+      '<div class="pdfcard-s">' + opt.sub + '</div>' +
+      preview +
+      '<button class="btn primary pdfcard-go" type="button">' + (opt.btn || "保存到「文件」") + '</button>' +
       '<button class="btn ghost pdfcard-x" type="button">先不存</button>' +
       '</div>';
 
     function close() {
       wrap.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      setTimeout(function () {
+        (opt.urls || []).forEach(function (u) { URL.revokeObjectURL(u); });
+      }, 1500);
     }
 
     wrap.querySelector(".pdfcard-x").addEventListener("click", close);
     wrap.addEventListener("click", function (e) { if (e.target === wrap) close(); });
 
     wrap.querySelector(".pdfcard-go").addEventListener("click", function () {
-      var shared = false;
-      if (navigator.canShare) {
+      var done = false;
+      if (navigator.canShare && opt.files && opt.files.length) {
         try {
-          var file = new File([blob], name, { type: "application/pdf" });
-          if (navigator.canShare({ files: [file] })) {
-            shared = true;
-            navigator.share({ files: [file], title: name }).then(function () {
-              close();
-              toast("存好了", 1600);
+          if (navigator.canShare({ files: opt.files })) {
+            done = true;
+            navigator.share({ files: opt.files, title: opt.title }).then(function () {
+              close(); toast("存好了", 1600);
             }).catch(function () {
-              var a = document.createElement("a");
-              a.href = url; a.download = name; a.rel = "noopener";
-              document.body.appendChild(a); a.click(); a.remove();
+              if (opt.urls && opt.urls.length) window.open(opt.urls[0], "_blank");
+              close();
+              toast(opt.hint || "在新页面里长按文件，选「存储到文件」", 3200);
             });
           }
-        } catch (e) { shared = false; }
+        } catch (e) { done = false; }
       }
-      if (!shared) {
-        var a2 = document.createElement("a");
-        a2.href = url; a2.download = name; a2.rel = "noopener";
-        document.body.appendChild(a2); a2.click(); a2.remove();
+      if (!done) {
+        if (opt.urls && opt.urls.length) window.open(opt.urls[0], "_blank");
         close();
-        toast("已存到「下载」里", 2000);
+        toast(opt.hint || "在新页面里长按文件，选「存储到文件」", 3200);
       }
     });
 
     document.body.appendChild(wrap);
   }
 
+  /* PDF 走分享 */
+  function showPDFSheet(blob, name, pages) {
+    var url = URL.createObjectURL(blob);
+    showSaveSheet({
+      title: "PDF 已生成",
+      sub: pages + " 页 · A4 · " + name,
+      files: [new File([blob], name, { type: "application/pdf" })],
+      urls: [url],
+      hint: "在新页面里点「分享」→「存储到文件」"
+    });
+  }
   function savePDF(blob, name, pages) {
     if (TOUCH_UI) showPDFSheet(blob, name, pages);
     else downloadBlob(blob, name);
@@ -2009,6 +2042,32 @@
       .then(function (list) {
         busy(false);
         if (!list.length) return;
+
+        if (TOUCH_UI) {
+          var base = (MODE === "read" ? "阅读错题卡-" : "数学错题卡-");
+          return Promise.all(list.map(function (c) {
+            return new Promise(function (res) { c.toBlob(function (b) { res(b); }, "image/png"); });
+          })).then(function (blobs) {
+            blobs = blobs.filter(Boolean);
+            if (!blobs.length) return;
+            var urls = blobs.map(function (b) { return URL.createObjectURL(b); });
+            var files = blobs.map(function (b, i) {
+              return new File([b], base + (i + 1) + ".png", { type: "image/png" });
+            });
+            return thumbOf(blobs[0]).then(function (pv) {
+              showSaveSheet({
+                title: blobs.length > 1 ? "图片已生成 · " + blobs.length + " 张" : "图片已生成",
+                sub: base + "1.png" + (blobs.length > 1 ? " 等 " + blobs.length + " 个文件" : "") + " · PNG",
+                preview: pv,
+                files: files,
+                urls: urls,
+                btn: "保存到「文件」",
+                hint: "在新页面里长按图片 →「存储到照片」"
+              });
+            });
+          });
+        }
+
         var i = 0;
         (function next() {
           if (i >= list.length) {
@@ -2071,6 +2130,24 @@
         });
 
         busy(false);
+        if (TOUCH_UI) {
+          return new Promise(function (res) { out.toBlob(res, "image/png"); }).then(function (blob) {
+            if (!blob) return;
+            var url = URL.createObjectURL(blob);
+            var file = new File([blob], "错题卡-长图.png", { type: "image/png" });
+            return thumbOf(blob).then(function (pv) {
+              showSaveSheet({
+                title: "长图已生成",
+                sub: w + " × " + total + " · PNG",
+                preview: pv,
+                files: [file],
+                urls: [url],
+                btn: "保存到「文件」",
+                hint: "在新页面里长按图片 →「存储到照片」"
+              });
+            });
+          });
+        }
         return saveCanvas(out, "错题卡-长图.png").then(function () {
           toast("长图已保存：" + w + " × " + total);
         });
