@@ -6,8 +6,23 @@
 <meta name="theme-color" content="#f5f5f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
 <title>错题卡</title>
-<link rel="stylesheet" href="styles.css?v=20261210d">
-<link rel="stylesheet" href="print.css?v=20261210d">
+<link rel="canonical" href="https://phil0215.github.io/cuoti/">
+<script>
+/* 地址栏永远只留 https://phil0215.github.io/cuoti/
+   旧的 ?v=20261209f 这类链接照样能用，打开后悄悄把尾巴去掉 */
+(function () {
+  try {
+    var q = location.search;
+    if (!q) return;
+    var keep = /[?&](fresh)\b/.test(q);
+    if (!keep && /[?&](v|f|_r)=/.test(q)) {
+      history.replaceState(null, "", location.pathname + location.hash);
+    }
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="styles.css?v=20261210e">
+<link rel="stylesheet" href="print.css?v=20261210e">
 </head>
 <body>
 
@@ -187,7 +202,7 @@
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="config.js?v=20261210d"></script>
-<script src="app.js?v=20261210d"></script>
+<script src="config.js?v=20261210e"></script>
+<script src="app.js?v=20261210e"></script>
 </body>
 </html>
