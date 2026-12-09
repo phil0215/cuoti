@@ -1062,7 +1062,7 @@ body.mode-read .c-board{display:flex; flex-direction:column}
 body.mode-read .c-board > .c-b{flex:1; display:flex; flex-direction:column}
 body.mode-read .c-board .slot{flex:1 1 auto; min-height:300px}
 
-body.mode-read .col.right .c{display:flex; flex-direction:column}
+body.mode-read .col.right .c{display:flex; flex-direction:column; flex:1 1 auto; min-height:0}
 body.mode-read .col.right .c-b{display:flex; flex-direction:column; flex:1}
 body.mode-read .col.right .c-b .mf{flex:1}
 
