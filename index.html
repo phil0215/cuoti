@@ -9,20 +9,35 @@
 <link rel="canonical" href="https://phil0215.github.io/cuoti/">
 <script>
 /* 地址栏永远只留 https://phil0215.github.io/cuoti/
-   旧的 ?v=20261209f 这类链接照样能用，打开后悄悄把尾巴去掉 */
+   旧的 ?v=20261209f 这类链接照样能用，打开后悄悄把尾巴去掉；
+   另外自查一次版本，被 CDN 缓存的旧页面也会自己换成最新的 */
 (function () {
   try {
     var q = location.search;
-    if (!q) return;
     var keep = /[?&](fresh)\b/.test(q);
     if (!keep && /[?&](v|f|_r)=/.test(q)) {
       history.replaceState(null, "", location.pathname + location.hash);
     }
   } catch (e) {}
+
+  var BUILD = "20261211a";
+  try {
+    fetch("version.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.v || j.v === BUILD) return;
+        if (String(j.v) <= BUILD) return;              /* 线上比本地旧，不动，防来回刷 */
+        var last = Number(sessionStorage.getItem("cuoti:reload") || 0);
+        if (Date.now() - last < 30000) return;
+        sessionStorage.setItem("cuoti:reload", String(Date.now()));
+        location.replace(location.pathname + "?_r=" + Date.now());
+      })
+      .catch(function () {});
+  } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="styles.css?v=20261210e">
-<link rel="stylesheet" href="print.css?v=20261210e">
+<link rel="stylesheet" href="styles.css?v=20261211a">
+<link rel="stylesheet" href="print.css?v=20261211a">
 </head>
 <body>
 
@@ -202,7 +217,7 @@
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="config.js?v=20261210e"></script>
-<script src="app.js?v=20261210e"></script>
+<script src="config.js?v=20261211a"></script>
+<script src="app.js?v=20261211a"></script>
 </body>
 </html>
