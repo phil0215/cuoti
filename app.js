@@ -286,33 +286,78 @@
 
   /* ---------------- 存档 ---------------- */
 
-  function load() {
+  /* 读存档并补齐字段，读不到返回 null */
+  function readSaved() {
     try {
       var raw = localStorage.getItem(STORE);
-      if (raw) {
-        var d = JSON.parse(raw);
-        if (d && d.cards && d.cards.length) {
-          state = d;
-          state.cards.forEach(function (c) {
-            c.images = c.images || {};
-            IMG_KEYS.forEach(function (k) {
-              c.images[k] = Array.isArray(c.images[k]) ? c.images[k] : [];
-            });
-            c.text = c.text || {};
-            TEXT_KEYS.forEach(function (k) {
-              if (typeof c.text[k] !== "string") c.text[k] = "";
-            });
-            c.reasons = Array.isArray(c.reasons) ? c.reasons : [];
-            if (c.solMode !== "image") c.solMode = "text";
-          });
-          return;
-        }
+      if (!raw) return null;
+      var d = JSON.parse(raw);
+      if (!d || !d.cards || !d.cards.length) return null;
+      d.cards.forEach(function (c) {
+        c.images = c.images || {};
+        IMG_KEYS.forEach(function (k) {
+          c.images[k] = Array.isArray(c.images[k]) ? c.images[k] : [];
+        });
+        c.text = c.text || {};
+        TEXT_KEYS.forEach(function (k) {
+          if (typeof c.text[k] !== "string") c.text[k] = "";
+        });
+        c.reasons = Array.isArray(c.reasons) ? c.reasons : [];
+        if (c.solMode !== "image") c.solMode = "text";
+      });
+      return d;
+    } catch (e) { return null; }
+  }
+
+  /* 有没有真的写过东西（纯空卡片不算） */
+  function hasContent(d) {
+    if (!d || !d.cards) return false;
+    return d.cards.some(function (c) {
+      if (c.reasons && c.reasons.length) return true;
+      if (c.solMode === "image") return true;
+      var t = c.text || {};
+      for (var i = 0; i < TEXT_KEYS.length; i++) {
+        if (plainOf(t[TEXT_KEYS[i]] || "").trim()) return true;
       }
-    } catch (e) { /* 存档坏了就用新的 */ }
-    state = defaultState();
+      var im = c.images || {};
+      for (var j = 0; j < IMG_KEYS.length; j++) {
+        if ((im[IMG_KEYS[j]] || []).length) return true;
+      }
+      return false;
+    });
+  }
+
+  /* 打开先给全新一张；上次有内容的话挂在「继续上次」上，点了才回来 */
+  var pendingSaved = null;
+
+  function load() {
+    var saved = readSaved();
+
+    var fresh = location.search.indexOf("fresh") >= 0;
+    if (fresh) {
+      try { localStorage.removeItem(STORE); } catch (e) {}
+      if (window.history && history.replaceState) {
+        history.replaceState(null, "", location.pathname + location.hash);
+      }
+      state = defaultState();
+      return;
+    }
+
+    if (saved && hasContent(saved)) {
+      if (LOOK.auto) {          /* 自己开了「自动继续」，就直接接上 */
+        state = saved;
+        return;
+      }
+      pendingSaved = saved;
+      state = defaultState();
+      return;
+    }
+
+    state = saved || defaultState();
   }
 
   function save() {
+    if (pendingSaved) return;      /* 还没决定要不要继续，别把旧草稿冲掉 */
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
       try {
@@ -1034,11 +1079,46 @@
   document.getElementById("clearBtn").addEventListener("click", function () {
     if (!confirm("清空所有内容？这一步不能撤销。")) return;
     hideMbar();
+    pendingSaved = null;
+    if (resumeBar) resumeBar.hidden = true;
     state = defaultState();
     try { localStorage.removeItem(STORE); } catch (e) {}
     renderAll();
     window.scrollTo({ top: 0 });
   });
+
+  /* ---------------- 继续上次的草稿 ---------------- */
+
+  var resumeBar = document.getElementById("resumeBar");
+
+  function showResume() {
+    if (!pendingSaved || !resumeBar) return;
+    document.getElementById("resumeN").textContent = String(pendingSaved.cards.length);
+    resumeBar.hidden = false;
+    try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
+    window.scrollTo({ top: 0 });
+    setTimeout(function () { window.scrollTo({ top: 0 }); }, 120);
+  }
+
+  if (resumeBar) {
+    document.getElementById("resumeGo").addEventListener("click", function () {
+      if (!pendingSaved) return;
+      if (hasContent(state) && !confirm("现在这张上写了东西，换成上次的草稿会被覆盖，继续吗？")) return;
+      state = pendingSaved;
+      pendingSaved = null;
+      resumeBar.hidden = true;
+      renderAll();
+      save();
+      window.scrollTo({ top: 0 });
+    });
+
+    document.getElementById("resumeDrop").addEventListener("click", function () {
+      pendingSaved = null;
+      resumeBar.hidden = true;
+      try { localStorage.removeItem(STORE); } catch (e) {}
+      renderAll();
+    });
+  }
 
   var exportBtn = document.getElementById("exportBtn");
   var exportMenu = document.getElementById("exportMenu");
@@ -1104,7 +1184,7 @@
     { id: "moss", name: "墨绿", color: "#1f4437" }
   ];
 
-  var LOOK = { tpl: "beige", font: "sys", size: 100, ink: "ink" };
+  var LOOK = { tpl: "beige", font: "sys", size: 100, ink: "ink", auto: false };
 
   function pick(list, id) {
     for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
@@ -1121,6 +1201,7 @@
         LOOK.ink = pick(INKS, o.ink).id;
         var n = parseInt(o.size, 10);
         LOOK.size = n && n >= 90 && n <= 125 ? n : 100;
+        LOOK.auto = o.auto === true;
       }
     } catch (e) { /* 读不到就按默认来 */ }
   }
@@ -1180,6 +1261,8 @@
     }).join("");
 
     fsRange.value = LOOK.size;
+    var autoBox = document.getElementById("autoResume");
+    if (autoBox) autoBox.checked = LOOK.auto;
     syncLookUI();
   }
 
@@ -1224,6 +1307,14 @@
     else if (f) { LOOK.font = f.getAttribute("data-font"); applyLook(); }
     else if (k) { LOOK.ink = k.getAttribute("data-ink"); applyLook(); }
   });
+
+  var autoBox = document.getElementById("autoResume");
+  if (autoBox) {
+    autoBox.addEventListener("change", function () {
+      LOOK.auto = !!autoBox.checked;
+      saveLook();
+    });
+  }
 
   fsRange.addEventListener("input", function () {
     LOOK.size = parseInt(fsRange.value, 10) || 100;
@@ -1501,4 +1592,5 @@
   load();
   renderPoints();
   renderAll();
+  showResume();
 })();
