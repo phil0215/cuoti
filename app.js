@@ -835,8 +835,12 @@
     return MODE === "read" ? printSheetRead(card) : printSheetMath(card);
   }
 
+  var naturalLayout = true;      /* true = 按内容裁高；空白模板仍用整张 A4 */
+
   function buildPrint() {
-    document.getElementById("print-root").innerHTML = state.cards.map(printSheet).join("");
+    naturalLayout = true;
+    document.getElementById("print-root").innerHTML =
+      '<div class="doc natural">' + state.cards.map(printSheet).join("") + "</div>";
   }
 
   function printVia(build) {
@@ -1084,7 +1088,8 @@
       reasons: [],
       solMode: "text"
     };
-    document.getElementById("print-root").innerHTML = printSheet(blank);
+    naturalLayout = false;
+    document.getElementById("print-root").innerHTML = '<div class="doc">' + printSheet(blank) + "</div>";
   }
 
   function exportBlank() {
@@ -1944,7 +1949,8 @@
     }).then(function () {
       var sheets = Array.prototype.slice.call(root.querySelectorAll(".sheet"));
       var pages = sheets.map(function (sh) {
-        var h = Math.max(sh.getBoundingClientRect().height, A4H - PAD * 2);
+        var raw = sh.getBoundingClientRect().height;
+        var h = naturalLayout ? Math.max(raw + 14, 560) : Math.max(raw, A4H - PAD * 2);
         return { node: sh, h: Math.ceil(h) };
       });
       root.classList.remove("measuring");
@@ -1962,7 +1968,7 @@
     var svg =
       '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '">' +
       '<foreignObject x="0" y="0" width="' + W + '" height="' + H + '">' +
-      '<div xmlns="http://www.w3.org/1999/xhtml" class="doc" style="width:' + W +
+      '<div xmlns="http://www.w3.org/1999/xhtml" class="doc' + (naturalLayout ? " natural" : "") + '" style="width:' + W +
       'px;height:' + H + 'px;overflow:hidden;">' +
       "<style>" + css + "\n.doc{" + lookCss() + "}</style>" +
       html +
