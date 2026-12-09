@@ -764,49 +764,152 @@ sup, sub{font-size:.72em; line-height:1}
 
 /* Desmos 全屏层 */
 
-.desmos{
+/* 左右分栏：错题界面 | Desmos */
+
+:root{ --split-w:56vw; --split-h:52vh }
+
+body.split, body.splitv{overflow:hidden}
+
+body.split #stage{
   position:fixed;
-  inset:0;
-  z-index:90;
-  display:flex;
+  left:0; top:0; bottom:0;
+  width:var(--split-w);
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding:74px 14px 104px;
+  -webkit-overflow-scrolling:touch;
+}
+body.split .bar{left:0; right:auto; width:var(--split-w)}
+body.split .mbar{left:calc(var(--split-w) / 2)}
+body.split .toast{left:calc(var(--split-w) / 2)}
+
+body.splitv #stage{
+  position:fixed;
+  left:0; right:0; top:0;
+  height:var(--split-h);
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding:74px 14px 104px;
+}
+body.splitv .bar{left:0; right:0}
+body.splitv .mbar{left:50%}
+
+.dpane{
+  position:fixed;
+  left:var(--split-w);
+  right:0; top:0; bottom:0;
+  z-index:91;
+  display:none;
   flex-direction:column;
   background:#fff;
+  overflow:hidden;
+  border-left:1px solid #e6e2d8;
+  box-shadow:-16px 0 34px rgba(40,32,18,.06);
 }
-.desmos[hidden]{display:none}
+body.split .dpane{display:flex}
+body.splitv .dpane{display:flex; left:0; right:0; top:var(--split-h); bottom:0; border-left:0; border-top:1px solid #e6e2d8}
+
+.splith{
+  position:fixed;
+  top:0; bottom:0;
+  left:calc(var(--split-w) - 6px);
+  width:12px;
+  z-index:93;
+  display:none;
+  cursor:ew-resize;
+  touch-action:none;
+  background:transparent;
+}
+.splith::after{
+  content:"";
+  position:absolute;
+  left:5.5px; top:0; bottom:0;
+  width:1px;
+  background:transparent;
+}
+.splith:hover::after, .splith.on::after{background:#d8c9a8}
+body.split .splith, body.splitv .splith{display:block}
+body.splitv .splith{
+  left:0; right:0; top:calc(var(--split-h) - 6px); bottom:auto;
+  width:auto; height:12px;
+  cursor:ns-resize;
+}
+body.splitv .splith::after{left:0; right:0; top:5.5px; bottom:auto; width:auto; height:1px}
+
+/* 中间那条线：平时一条淡影，hover 变实，方便看见能拖 */
+.splith::before{
+  content:"";
+  position:absolute;
+  left:50%; top:50%;
+  width:4px; height:54px;
+  margin:-27px 0 0 -2px;
+  border-radius:3px;
+  background:rgba(150,140,120,.30);
+  transition:background .15s;
+}
+.splith:hover::before, .splith.on::before{background:rgba(120,105,80,.55)}
+body.splitv .splith::before{
+  width:54px; height:4px;
+  margin:-2px 0 0 -27px;
+}
+
+/* 拖动时盖一层透明罩，否则鼠标移到 Desmos 里事件会被 iframe 吃掉 */
+.dragshield{
+  position:fixed;
+  inset:0;
+  z-index:96;
+  display:none;
+  background:transparent;
+}
+.dragshield.on{display:block; cursor:ew-resize}
+body.splitv .dragshield.on{cursor:ns-resize}
 
 .d-head{
-  flex:none;
+  position:absolute;
+  right:12px;
+  bottom:44px;
+  left:auto;
+  top:auto;
+  z-index:2;
   display:flex;
   align-items:center;
-  justify-content:space-between;
-  height:50px;
-  padding:0 14px 0 18px;
-  border-bottom:1px solid #eeece6;
-  background:#fbfaf7;
+  gap:6px;
+  height:auto;
+  padding:0;
+  border:0;
+  background:transparent;
 }
-.d-title{font-size:13.5px; font-weight:600; color:#2f2f2f; letter-spacing:.02em}
-.d-acts{display:flex; align-items:center; gap:8px}
+.d-title{display:none}
+.d-acts{display:flex; align-items:center; gap:6px}
 .d-link{
-  font-size:12.5px;
-  color:#8a8578;
+  font-size:11.5px;
+  color:#6d6a62;
   text-decoration:none;
-  padding:6px 10px;
+  padding:6px 11px;
   border-radius:8px;
+  background:rgba(255,255,255,.92);
+  box-shadow:0 1px 4px rgba(0,0,0,.08);
+  backdrop-filter:blur(8px);
 }
-.d-link:hover{background:#f2efe8; color:#4a4a4a}
+.d-link:hover{color:#2b2b2b; background:#fff}
 .d-x{
   border:0;
-  background:#1a1a1a;
+  background:rgba(26,26,26,.92);
   color:#fff;
   font:inherit;
-  font-size:12.5px;
-  padding:7px 15px;
-  border-radius:9px;
+  font-size:11.5px;
+  padding:7px 13px;
+  border-radius:8px;
   cursor:pointer;
+  backdrop-filter:blur(8px);
 }
-.desmos iframe{
-  flex:1;
+.d-x:hover{background:#000}
+.dpane iframe{
+  position:absolute;
+  inset:0;
   width:100%;
+  height:100%;
+  min-height:0;
   border:0;
   background:#fff;
 }
@@ -905,3 +1008,14 @@ sup, sub{font-size:.72em; line-height:1}
   accent-color:#b45309;
   cursor:pointer;
 }
+
+body.split-narrow .cols{flex-direction:column}
+body.split-narrow .col.left, body.split-narrow .col.right{flex:1 1 auto}
+body.split-narrow .checks{grid-template-columns:repeat(2, minmax(0, 1fr))}
+body.split-narrow .slot{min-height:160px}
+body.split-narrow .doc-head{gap:20px}
+body.split-narrow .bar .btn{padding:11px 13px}
+body.split-narrow .bar .btn.primary{min-width:0; flex:1.3}
+
+body.split .panel{max-width:calc(var(--split-w) - 36px)}
+body.splitv .panel{max-height:calc(var(--split-h) - 110px)}
