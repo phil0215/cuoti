@@ -20,7 +20,7 @@
     }
   } catch (e) {}
 
-  var BUILD = "20261211a";
+  var BUILD = "20261211b";
   try {
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.json(); })
@@ -36,8 +36,8 @@
   } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="styles.css?v=20261211a">
-<link rel="stylesheet" href="print.css?v=20261211a">
+<link rel="stylesheet" href="styles.css?v=20261211b">
+<link rel="stylesheet" href="print.css?v=20261211b">
 </head>
 <body>
 
@@ -168,6 +168,7 @@
     <input class="count" id="pageCount" type="number" min="1" max="30" value="1" inputmode="numeric" aria-label="一次添加几张">
     <span class="countunit">张</span>
   </div>
+  <button class="btn ghost bar-desmos" id="barDesmos" type="button">Desmos</button>
   <button class="btn ghost" id="clearBtn" type="button">清空</button>
   <div class="expwrap">
     <button class="btn primary" id="exportBtn" type="button">导出</button>
@@ -217,7 +218,7 @@
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="config.js?v=20261211a"></script>
-<script src="app.js?v=20261211a"></script>
+<script src="config.js?v=20261211b"></script>
+<script src="app.js?v=20261211b"></script>
 </body>
 </html>
