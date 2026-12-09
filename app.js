@@ -616,12 +616,6 @@
     var H = READ.hints;
     var cid = card.id;
 
-    var head = (i === 0)
-      ? '<label class="doc-f"><span class="doc-k">Grade:</span><input data-doc="grade" value="' + esc(state.grade) + '"></label>' +
-        '<label class="doc-f"><span class="doc-k">Unit:</span><input data-doc="unit" value="' + esc(state.unit) + '"></label>'
-      : '<span class="doc-f"><span class="doc-k">Grade:</span><span class="doc-v" data-sync="grade">' + esc(state.grade) + "</span></span>" +
-        '<span class="doc-f"><span class="doc-k">Unit:</span><span class="doc-v" data-sync="unit">' + esc(state.unit) + "</span></span>";
-
     function box(cls, tone, label, note, body) {
       return '<div class="c ' + cls + '">' +
         '<div class="c-h"><span class="' + tone + '">' + esc(label) + "</span>" +
@@ -657,7 +651,6 @@
       : "";
 
     return '<section class="sheet sheet-read" data-card="' + cid + '">' + delBtn +
-      '<div class="doc-head">' + head + "</div>" +
       '<div class="cols">' +
       '<div class="col left">' + board + sol + blank + "</div>" +
       '<div class="col right">' + cod + improve + trans + right + wrongopt + vocab + "</div>" +
@@ -805,10 +798,6 @@
     else solBody = '<div class="val-box empty fill">\u2014</div>';
 
     return '<section class="sheet">' +
-      '<div class="doc-head">' +
-      '<span class="doc-f"><span class="doc-k">Grade:</span><span class="doc-v">' + esc(state.grade) + "</span></span>" +
-      '<span class="doc-f"><span class="doc-k">Unit:</span><span class="doc-v">' + esc(state.unit) + "</span></span>" +
-      "</div>" +
       '<div class="cols">' +
       '<div class="col left">' +
       c("c-board", "t-blue", L.board[0], L.board[1], imgs(card.images.board)) +
@@ -1269,13 +1258,10 @@
 
   /* ---------------- 模式：数学 / 阅读 ---------------- */
 
-  var modeSeg = document.getElementById("modeSeg");
+  var homeEl = document.getElementById("home");
 
   function applyModeChrome() {
     document.body.classList.toggle("mode-read", MODE === "read");
-    Array.prototype.forEach.call(document.querySelectorAll("[data-card-mode]"), function (b) {
-      b.classList.toggle("on", b.getAttribute("data-card-mode") === MODE);
-    });
     var dl = document.getElementById("pointList");
     if (dl) dl.style.display = MODE === "read" ? "none" : "";
   }
@@ -1302,13 +1288,38 @@
     window.scrollTo(0, 0);
   }
 
-  if (modeSeg) {
-    modeSeg.addEventListener("click", function (e) {
-      var b = e.target.closest ? e.target.closest("[data-card-mode]") : null;
+  function enterMode(m) {
+    hideMbar();
+    openPanel(false);
+    if (m !== MODE) {
+      switchMode(m);
+    } else {
+      applyModeChrome();
+      renderAll();
+      showResume();
+    }
+    if (homeEl) homeEl.hidden = true;
+    window.scrollTo(0, 0);
+  }
+
+  function goHome() {
+    hideMbar();
+    openPanel(false);
+    if (exportMenu) exportMenu.hidden = true;
+    if (homeEl) homeEl.hidden = false;
+    window.scrollTo(0, 0);
+  }
+
+  if (homeEl) {
+    homeEl.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-enter]") : null;
       if (!b) return;
-      switchMode(b.getAttribute("data-card-mode"));
+      enterMode(b.getAttribute("data-enter"));
     });
   }
+
+  var backBtn = document.getElementById("backBtn");
+  if (backBtn) backBtn.addEventListener("click", goHome);
 
   var exportBtn = document.getElementById("exportBtn");
   var exportMenu = document.getElementById("exportMenu");
