@@ -431,7 +431,28 @@ sup, sub{font-size:.72em; line-height:1}
 .c-sol .pane .mf{flex:1; min-height:230px}
 .c-sol .pane .slot{flex:1; min-height:230px}
 
+/* 数学：解法左右分家，中间一条竖线 */
+.c-sol.sol-split .c-b{display:flex; flex-direction:row; gap:0; align-items:stretch}
+.c-sol.sol-split .pane{display:flex; flex-direction:column; min-height:0}
+.c-sol.sol-split .pane-text{flex:1 1 56%; padding-right:12px}
+.c-sol.sol-split .pane-image{flex:1 1 44%; border-left:1px solid var(--field-line,#e3d6bc); padding-left:12px}
+.c-sol.sol-split .pane .mf,
+.c-sol.sol-split .pane .slot{flex:1 1 auto; min-height:210px}
+
+/* 分式 */
+.frac{
+  display:inline-flex; flex-direction:column; justify-content:center;
+  vertical-align:middle; text-align:center; margin:0 .12em; line-height:1.15;
+  font-size:.94em;
+}
+.frac > .num{padding:0 .22em}
+.frac > .den{border-top:1.5px solid currentColor; padding:0 .22em; margin-top:.02em}
+
 /* ================= 底栏 ================= */
+
+/* 数学专用：Desmos 直接放底栏，不用翻功能面板 */
+.bar-desmos{display:inline-flex}
+body.mode-read .bar-desmos{display:none}
 
 .bar{
   position:fixed;
