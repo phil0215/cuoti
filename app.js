@@ -108,7 +108,8 @@
 
       if (tag === "SPAN") {
         var cls = (n.getAttribute("class") || "").split(/\s+/).filter(function (c) {
-          return c === "rad" || c === "rad-sym" || c === "rad-in";
+          return c === "rad" || c === "rad-sym" || c === "rad-in" ||
+                 c === "frac" || c === "num" || c === "den";
         });
         var sp = document.createElement("span");
         if (cls.length) sp.className = cls.join(" ");
@@ -173,8 +174,18 @@
     var n = node.nodeType === 1 ? node : node.parentNode;
     while (n && n !== ed) {
       if (n.classList && n.classList.contains("rad-in")) return n;
+      if (n.classList && n.classList.contains("frac")) return n;
       var t = n.tagName;
       if (t === "SUP" || t === "SUB") return n;
+      n = n.parentNode;
+    }
+    return null;
+  }
+
+  function fracAround(node, ed) {
+    var n = node ? (node.nodeType === 1 ? node : node.parentNode) : null;
+    while (n && n !== ed) {
+      if (n.classList && n.classList.contains("frac")) return n;
       n = n.parentNode;
     }
     return null;
@@ -592,13 +603,9 @@
       '<input class="input-line" data-text="' + cid + ':reasonOther" placeholder="' + esc(H.reasonOther) + '" value="' +
       esc(card.text.reasonOther) + '"></div></div>';
 
-    var modeText = card.solMode !== "image";
-    var sol = '<div class="c c-sol mode-' + (modeText ? "text" : "image") + '" data-sol="' + cid + '">' +
+    var sol = '<div class="c c-sol sol-split" data-sol="' + cid + '">' +
       '<div class="c-h"><span class="t-green">' + esc(L.solution) + "</span>" +
-      '<span class="seg">' +
-      '<button type="button" data-solmode="text"' + (modeText ? ' class="on"' : "") + ">" + esc(FORM.solutionModes.text) + "</button>" +
-      '<button type="button" data-solmode="image"' + (modeText ? "" : ' class="on"') + ">" + esc(FORM.solutionModes.image) + "</button>" +
-      "</span></div>" +
+      ' <i class="t-note">左边打字 · 右边贴图</i></div>' +
       '<div class="c-b">' +
       '<div class="pane pane-text">' + mfHTML(card, "solution", H.solution, "mf-fill") + "</div>" +
       '<div class="pane pane-image">' + slotHTML(card, "solution", H.blank) + "</div>" +
@@ -727,10 +734,15 @@
     var hasImg = card.images.solution.length > 0;
     var hasTxt = plainOf(card.text.solution).trim().length > 0;
     var solBody;
-    if (card.solMode === "image" && hasImg) solBody = imgs(card.images.solution);
-    else if (hasTxt) solBody = box(card.text.solution, "fill");
-    else if (hasImg) solBody = imgs(card.images.solution);
-    else solBody = '<div class="val-box empty fill">\u2014</div>';
+    if (hasTxt && hasImg) {
+      solBody = '<div class="sol-stack">' + box(card.text.solution, "fill") + imgs(card.images.solution) + "</div>";
+    } else if (hasImg) {
+      solBody = imgs(card.images.solution);
+    } else if (hasTxt) {
+      solBody = box(card.text.solution, "fill");
+    } else {
+      solBody = '<div class="val-box empty fill">\u2014</div>';
+    }
 
     return '<section class="sheet">' +
       '<div class="doc-head">' +
@@ -1287,6 +1299,33 @@
     var before = node.data.slice(0, r.startOffset);
     var ch = e.data;
 
+    /* 斜杠：把前面的数字/字母变成分子，光标跳进分母（Desmos 那种） */
+    if (ch === "/") {
+      var tok = /([A-Za-z0-9.π]+)$/.exec(before);
+      if (!tok) return;
+      e.preventDefault();
+      var st = r.startOffset - tok[1].length;
+      var cut = document.createRange();
+      cut.setStart(node, st);
+      cut.setEnd(node, r.startOffset);
+      cut.deleteContents();
+
+      var frac = document.createElement("span");
+      frac.className = "frac";
+      var num = document.createElement("span");
+      num.className = "num";
+      num.textContent = tok[1];
+      var den = document.createElement("span");
+      den.className = "den";
+      den.textContent = ZW;
+      frac.appendChild(num);
+      frac.appendChild(den);
+      cut.insertNode(frac);
+      setCaret(den.firstChild, true);
+      afterEdit(t);
+      return;
+    }
+
     if (/^[A-Za-z0-9]$/.test(ch)) {
       /* 刚打完关键字的最后一个字母：只有 sqrt / cbrt 打完立刻变，
          其它词（pi / perp / times…）等空格或运算符再变，
@@ -1313,6 +1352,20 @@
       var sel = window.getSelection();
       var atom = null;
       if (sel.rangeCount) atom = atomAround(sel.getRangeAt(0).startContainer, t);
+
+      var fr = fracAround(sel.rangeCount ? sel.getRangeAt(0).startContainer : null, t);
+      if (fr && e.key === "Backspace") {
+        var den = fr.querySelector(".den");
+        if (den && !den.textContent.replace(/\u200b/g, "")) {
+          e.preventDefault();
+          var numEl = fr.querySelector(".num");
+          var tn = document.createTextNode((numEl ? numEl.textContent : "") + "/");
+          fr.parentNode.replaceChild(tn, fr);
+          setCaret(tn, true);
+          afterEdit(t);
+          return;
+        }
+      }
 
       if (atom) {
         if (e.key === " " || e.key === "Spacebar") {
@@ -1805,6 +1858,15 @@
   }
 
   document.getElementById("desmosBtn").addEventListener("click", openDesmos);
+  var barDesmos = document.getElementById("barDesmos");
+  if (barDesmos) {
+    barDesmos.addEventListener("click", function () {
+      hideMbar();
+      var menu = document.getElementById("exportMenu");
+      if (menu) menu.hidden = true;
+      openDesmos();
+    });
+  }
   document.getElementById("desmosClose").addEventListener("click", closeDesmos);
 
   /* 拖动中间那条线调比例 */
@@ -1932,7 +1994,7 @@
       var sheets = Array.prototype.slice.call(root.querySelectorAll(".sheet"));
       var pages = sheets.map(function (sh) {
         var raw = sh.getBoundingClientRect().height;
-        var h = naturalLayout ? Math.max(raw + 14, 560) : Math.max(raw, A4H - PAD * 2);
+        var h = naturalLayout ? Math.max(raw + 14, 440) : Math.max(raw, A4H - PAD * 2);
         return { node: sh, h: Math.ceil(h) };
       });
       root.classList.remove("measuring");
