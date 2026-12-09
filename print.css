@@ -395,3 +395,18 @@
 .doc.natural .col.right .c,
 .doc.natural .col.right .c > .c-b,
 .doc.natural .col.right .val-box{flex:0 0 auto}
+
+
+/* ---------- 数学：解法两块（打字 + 贴图） ---------- */
+.doc .sol-stack{display:flex; flex-direction:column; gap:2mm}
+.doc .sol-stack .imgs{position:static; display:flex; padding:1mm 0}
+.doc .sol-stack .imgs img{max-height:58mm; max-width:100%}
+
+/* ---------- 分式 ---------- */
+.doc .frac{
+  display:inline-flex; flex-direction:column; justify-content:center;
+  vertical-align:middle; text-align:center; margin:0 .16em; line-height:.55;
+  font-size:.95em;
+}
+.doc .frac > .num{padding:0 .2em .1em}
+.doc .frac > .den{border-top:0.3mm solid currentColor; padding:.1em .2em 0}
