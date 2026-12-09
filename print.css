@@ -384,7 +384,7 @@
 /* 贴了图：高度跟着图走 */
 .doc.natural .c-b:has(.imgs){position:static; overflow:visible}
 .doc.natural .c-b:has(.imgs) .imgs{position:static; display:flex; padding:1mm 0}
-.doc.natural .c-b:has(.imgs) .imgs img{max-height:72mm; max-width:100%; width:auto}
+.doc.natural .c-b:has(.imgs) .imgs img{max-height:60mm; max-width:100%; width:auto}
 /* 空白字段只留标题那一行，不留空盒子 */
 .doc.natural .val-box{min-height:13mm}
 .doc.natural .val-box.empty{display:none}
@@ -416,3 +416,30 @@
 .doc .sol-duo-print{display:flex; gap:4mm; align-items:flex-start}
 .doc .sol-duo-print .sol-cell{flex:1 1 0; min-width:0}
 .doc .sol-duo-print .sol-cell + .sol-cell{border-left:0.3mm solid #e3d6bc; padding-left:4mm}
+
+
+/* ---------- 导出：两栏都被平均撑满，页底不留一条空白 ---------- */
+.doc.fit .sheet{height:100%; display:flex; flex-direction:column}
+.doc.fit .cols{flex:1 1 auto; align-items:stretch}
+.doc.fit .col{min-height:0; display:flex; flex-direction:column}
+.doc.fit .col .c{flex:1 1 auto; display:flex; flex-direction:column; min-height:0}
+.doc.fit .col .c > .c-b{flex:1; min-height:0}
+.doc.fit .col .c-b:has(.imgs){display:flex; align-items:center; justify-content:center}
+.doc.fit .col .c-answer{flex-direction:row; align-items:center; gap:3mm}
+.doc.fit .col .c-answer > .val-box{flex:1 1 auto; min-width:0}
+.doc.fit .col .c-sol .c-b > .sol-duo-print{flex:1; align-items:center}
+.doc.fit .sol-duo-print .sol-cell{display:flex; flex-direction:column; justify-content:center; height:100%}
+
+/* 阅读：右栏六格平均撑满 */
+.doc.fit.doc-read .col.right .c{flex:1 1 0; display:flex; flex-direction:column}
+.doc.fit.doc-read .col.right .c > .c-b{flex:1; display:flex; flex-direction:column}
+.doc.fit.doc-read .col.right .c .val-box{flex:1}
+
+/* ---------- 数学：死因那格别挤成一团 ---------- */
+.doc .col.right .c-reason > .c-b{display:block}
+.doc .c-reason .checks{grid-template-columns:1fr 1fr; gap:1.2mm 3mm}
+.doc .c-reason .ck{font-size:8pt; line-height:1.25; white-space:nowrap}
+.doc .c-reason .other{margin-top:1.4mm; font-size:8.5pt}
+
+/* 答案框要撑开整行 */
+.doc.natural .col.right .c-answer .val-box{flex:1 1 auto; min-width:0}
