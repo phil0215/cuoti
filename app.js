@@ -6,12 +6,25 @@
 (function () {
   "use strict";
 
+  var MODE = "math";                       /* math | read */
+  var MODE_STORE = "cuoti:mode:v1";
   var STORE = "cuoti:card:v5";
+  var STORE_READ = "cuoti:card:read:v1";
   var MAX_SIDE = 1400;
   var JPEG_Q = 0.85;
 
-  var TEXT_KEYS = ["point", "solution", "improve", "answer", "wrong", "reasonOther"];
-  var IMG_KEYS = ["draft", "blank", "solution"];
+  var TEXT_KEYS_BY = {
+    math: ["point", "solution", "improve", "answer", "wrong", "reasonOther"],
+    read: ["solution", "cod", "improve", "trans", "right", "wrongopt", "vocab"]
+  };
+  var IMG_KEYS_BY = {
+    math: ["draft", "blank", "solution"],
+    read: ["board", "blank", "solution"]
+  };
+
+  function textKeys() { return TEXT_KEYS_BY[MODE] || TEXT_KEYS_BY.math; }
+  function imgKeys() { return IMG_KEYS_BY[MODE] || IMG_KEYS_BY.math; }
+  function storeKey() { return MODE === "read" ? STORE_READ : STORE; }
 
   var state = null;
   var pendingSlot = null;
@@ -45,6 +58,15 @@
   }
 
   function emptyCard() {
+    if (MODE === "read") {
+      return {
+        id: uid(),
+        images: { board: [], blank: [], solution: [] },
+        solMode: "text",
+        reasons: [],
+        text: { solution: "", cod: "", improve: "", trans: "", right: "", wrongopt: "", vocab: "" }
+      };
+    }
     return {
       id: uid(),
       images: { draft: [], blank: [], solution: [] },
@@ -54,8 +76,11 @@
     };
   }
 
+  function formCfg() { return MODE === "read" ? READ : FORM; }
+
   function defaultState() {
-    return { grade: FORM.grade || "", unit: FORM.unit || "", cards: [emptyCard()] };
+    var cfg = formCfg();
+    return { grade: cfg.grade || "", unit: cfg.unit || "", cards: [emptyCard()] };
   }
 
   /* ---------------- 富文本：只留我们自己的节点 ---------------- */
@@ -289,17 +314,17 @@
   /* 读存档并补齐字段，读不到返回 null */
   function readSaved() {
     try {
-      var raw = localStorage.getItem(STORE);
+      var raw = localStorage.getItem(storeKey());
       if (!raw) return null;
       var d = JSON.parse(raw);
       if (!d || !d.cards || !d.cards.length) return null;
       d.cards.forEach(function (c) {
         c.images = c.images || {};
-        IMG_KEYS.forEach(function (k) {
+        imgKeys().forEach(function (k) {
           c.images[k] = Array.isArray(c.images[k]) ? c.images[k] : [];
         });
         c.text = c.text || {};
-        TEXT_KEYS.forEach(function (k) {
+        textKeys().forEach(function (k) {
           if (typeof c.text[k] !== "string") c.text[k] = "";
         });
         c.reasons = Array.isArray(c.reasons) ? c.reasons : [];
@@ -314,14 +339,15 @@
     if (!d || !d.cards) return false;
     return d.cards.some(function (c) {
       if (c.reasons && c.reasons.length) return true;
-      if (c.solMode === "image") return true;
       var t = c.text || {};
-      for (var i = 0; i < TEXT_KEYS.length; i++) {
-        if (plainOf(t[TEXT_KEYS[i]] || "").trim()) return true;
+      var tk = textKeys();
+      for (var i = 0; i < tk.length; i++) {
+        if (plainOf(t[tk[i]] || "").trim()) return true;
       }
       var im = c.images || {};
-      for (var j = 0; j < IMG_KEYS.length; j++) {
-        if ((im[IMG_KEYS[j]] || []).length) return true;
+      var ik = imgKeys();
+      for (var j = 0; j < ik.length; j++) {
+        if ((im[ik[j]] || []).length) return true;
       }
       return false;
     });
@@ -330,12 +356,12 @@
   /* 打开先给全新一张；上次有内容的话挂在「继续上次」上，点了才回来 */
   var pendingSaved = null;
 
-  function load() {
+  function load(isSwitch) {
     var saved = readSaved();
 
-    var fresh = location.search.indexOf("fresh") >= 0;
+    var fresh = !isSwitch && location.search.indexOf("fresh") >= 0;
     if (fresh) {
-      try { localStorage.removeItem(STORE); } catch (e) {}
+      try { localStorage.removeItem(storeKey()); } catch (e) {}
       if (window.history && history.replaceState) {
         history.replaceState(null, "", location.pathname + location.hash);
       }
@@ -359,9 +385,11 @@
   function save() {
     if (pendingSaved) return;      /* 还没决定要不要继续，别把旧草稿冲掉 */
     clearTimeout(saveTimer);
+    var key = storeKey();          /* 定时器里再取会跟着模式跑，先抓住 */
+    var snap = state;
     saveTimer = setTimeout(function () {
       try {
-        localStorage.setItem(STORE, JSON.stringify(state));
+        localStorage.setItem(key, JSON.stringify(snap));
         warnedQuota = false;
       } catch (e) {
         if (!warnedQuota) {
@@ -581,10 +609,67 @@
       "</div></section>";
   }
 
+  /* ---------------- 阅读：屏幕上的卡片 ---------------- */
+
+  function sheetHTMLRead(card, i) {
+    var L = READ.labels;
+    var H = READ.hints;
+    var cid = card.id;
+
+    var head = (i === 0)
+      ? '<label class="doc-f"><span class="doc-k">Grade:</span><input data-doc="grade" value="' + esc(state.grade) + '"></label>' +
+        '<label class="doc-f"><span class="doc-k">Unit:</span><input data-doc="unit" value="' + esc(state.unit) + '"></label>'
+      : '<span class="doc-f"><span class="doc-k">Grade:</span><span class="doc-v" data-sync="grade">' + esc(state.grade) + "</span></span>" +
+        '<span class="doc-f"><span class="doc-k">Unit:</span><span class="doc-v" data-sync="unit">' + esc(state.unit) + "</span></span>";
+
+    function box(cls, tone, label, note, body) {
+      return '<div class="c ' + cls + '">' +
+        '<div class="c-h"><span class="' + tone + '">' + esc(label) + "</span>" +
+        (note ? ' <i class="t-note">' + esc(note) + "</i>" : "") +
+        '</div><div class="c-b">' + body + "</div></div>";
+    }
+
+    var board = box("c-board", "t-blue", L.board[0], L.board[1], slotHTML(card, "board", H.board));
+    var blank = box("c-blank", "t-orange", L.blank[0], L.blank[1], slotHTML(card, "blank", H.blank));
+
+    var modeText = card.solMode !== "image";
+    var sol = '<div class="c c-sol mode-' + (modeText ? "text" : "image") + '" data-sol="' + cid + '">' +
+      '<div class="c-h"><span class="t-green">' + esc(L.sol[0]) + "</span> " +
+      '<i class="t-note">' + esc(L.sol[1]) + "</i>" +
+      '<span class="seg">' +
+      '<button type="button" data-solmode="text"' + (modeText ? ' class="on"' : "") + ">" + esc(READ.solutionModes.text) + "</button>" +
+      '<button type="button" data-solmode="image"' + (modeText ? "" : ' class="on"') + ">" + esc(READ.solutionModes.image) + "</button>" +
+      "</span></div>" +
+      '<div class="c-b">' +
+      '<div class="pane pane-text">' + mfHTML(card, "solution", H.sol, "mf-fill") + "</div>" +
+      '<div class="pane pane-image">' + slotHTML(card, "solution", H.blank) + "</div>" +
+      "</div></div>";
+
+    var cod = box("c-cod", "t-purple", L.cod, "", mfHTML(card, "cod", H.cod));
+    var improve = box("c-improve", "t-green", L.improve, "", mfHTML(card, "improve", H.improve));
+    var trans = box("c-trans", "t-blue", L.trans, "", mfHTML(card, "trans", H.trans));
+    var right = box("c-right", "t-green", L.right, "", mfHTML(card, "right", H.right));
+    var wrongopt = box("c-wrongopt", "t-red", L.wrongopt, "", mfHTML(card, "wrongopt", H.wrongopt));
+    var vocab = box("c-vocab", "t-orange", L.vocab, "", mfHTML(card, "vocab", H.vocab));
+
+    var delBtn = state.cards.length > 1
+      ? '<button class="del" data-del="' + cid + '" type="button" title="删除这张">\u00d7</button>'
+      : "";
+
+    return '<section class="sheet sheet-read" data-card="' + cid + '">' + delBtn +
+      '<div class="doc-head">' + head + "</div>" +
+      '<div class="cols">' +
+      '<div class="col left">' + board + sol + blank + "</div>" +
+      '<div class="col right">' + cod + improve + trans + right + wrongopt + vocab + "</div>" +
+      "</div></section>";
+  }
+
   function renderAll() {
-    pages.innerHTML = state.cards.map(sheetHTML).join("");
+    pages.innerHTML = state.cards.map(function (c, i) {
+      return MODE === "read" ? sheetHTMLRead(c, i) : sheetHTML(c, i);
+    }).join("");
     state.cards.forEach(function (c) {
-      IMG_KEYS.forEach(function (k) { renderThumbs(c.id + ":" + k); });
+      imgKeys().forEach(function (k) { renderThumbs(c.id + ":" + k); });
     });
   }
 
@@ -607,7 +692,7 @@
 
   /* ---------------- 导出 ---------------- */
 
-  function printSheet(card) {
+  function printSheetMath(card) {
     var L = FORM.labels;
 
     function imgs(list) {
@@ -687,6 +772,65 @@
       "</div></div></section>";
   }
 
+  function printSheetRead(card) {
+    var L = READ.labels;
+
+    function imgs(list) {
+      if (!list || !list.length) return '<div class="ph">（未贴图）</div>';
+      return '<div class="imgs' + (list.length > 1 ? " multi" : "") + '">' +
+        list.map(function (s) { return '<img src="' + s + '" alt="">'; }).join("") +
+        "</div>";
+    }
+
+    function box(html, cls) {
+      var h = sanitize(html);
+      var txt = plainOf(h).trim();
+      if (!txt) return '<div class="val-box empty' + (cls ? " " + cls : "") + '">\u2014</div>';
+      return '<div class="val-box' + (cls ? " " + cls : "") + '">' + h + "</div>";
+    }
+
+    function c(cls, tone, label, note, body) {
+      return '<div class="c ' + cls + '">' +
+        '<div class="c-h"><span class="' + tone + '">' + esc(label) + "</span>" +
+        (note ? ' <i class="t-note">' + esc(note) + "</i>" : "") +
+        '</div><div class="c-b">' + body + "</div></div>";
+    }
+
+    var hasImg = card.images.solution.length > 0;
+    var hasTxt = plainOf(card.text.solution).trim().length > 0;
+    var solBody;
+    if (card.solMode === "image" && hasImg) solBody = imgs(card.images.solution);
+    else if (hasTxt) solBody = box(card.text.solution, "fill");
+    else if (hasImg) solBody = imgs(card.images.solution);
+    else solBody = '<div class="val-box empty fill">\u2014</div>';
+
+    return '<section class="sheet">' +
+      '<div class="doc-head">' +
+      '<span class="doc-f"><span class="doc-k">Grade:</span><span class="doc-v">' + esc(state.grade) + "</span></span>" +
+      '<span class="doc-f"><span class="doc-k">Unit:</span><span class="doc-v">' + esc(state.unit) + "</span></span>" +
+      "</div>" +
+      '<div class="cols">' +
+      '<div class="col left">' +
+      c("c-board", "t-blue", L.board[0], L.board[1], imgs(card.images.board)) +
+      '<div class="c c-sol"><div class="c-h"><span class="t-green">' + esc(L.sol[0]) + "</span> " +
+      '<i class="t-note">' + esc(L.sol[1]) + '</i></div><div class="c-b">' + solBody + "</div></div>" +
+      c("c-blank", "t-orange", L.blank[0], L.blank[1], imgs(card.images.blank)) +
+      "</div>" +
+      '<div class="col right">' +
+      c("c-cod", "t-purple", L.cod, "", box(card.text.cod)) +
+      c("c-improve", "t-green", L.improve, "", box(card.text.improve)) +
+      c("c-trans", "t-blue", L.trans, "", box(card.text.trans)) +
+      c("c-right", "t-green", L.right, "", box(card.text.right)) +
+      c("c-wrongopt", "t-red", L.wrongopt, "", box(card.text.wrongopt)) +
+      c("c-vocab", "t-orange", L.vocab, "", box(card.text.vocab)) +
+      "</div></div></section>";
+  }
+
+  /* 按当前模式挑排版 */
+  function printSheet(card) {
+    return MODE === "read" ? printSheetRead(card) : printSheetMath(card);
+  }
+
   function buildPrint() {
     document.getElementById("print-root").innerHTML = state.cards.map(printSheet).join("");
   }
@@ -722,7 +866,9 @@
     var blank = {
       id: "blank",
       text: {},
-      images: { draft: [], blank: [], solution: [] },
+      images: MODE === "read"
+        ? { board: [], blank: [], solution: [] }
+        : { draft: [], blank: [], solution: [] },
       reasons: [],
       solMode: "text"
     };
@@ -739,6 +885,7 @@
 
   function placeMbar() {
     if (!mbar) return;
+    if (MODE !== "math") { mbar.hidden = true; return; }
     mbar.hidden = false;
     var a = document.querySelector(".bar");
     var off = a ? Math.max(0, window.innerHeight - a.getBoundingClientRect().top) : 76;
@@ -1082,7 +1229,7 @@
     pendingSaved = null;
     if (resumeBar) resumeBar.hidden = true;
     state = defaultState();
-    try { localStorage.removeItem(STORE); } catch (e) {}
+    try { localStorage.removeItem(storeKey()); } catch (e) {}
     renderAll();
     window.scrollTo({ top: 0 });
   });
@@ -1115,8 +1262,51 @@
     document.getElementById("resumeDrop").addEventListener("click", function () {
       pendingSaved = null;
       resumeBar.hidden = true;
-      try { localStorage.removeItem(STORE); } catch (e) {}
+      try { localStorage.removeItem(storeKey()); } catch (e) {}
       renderAll();
+    });
+  }
+
+  /* ---------------- 模式：数学 / 阅读 ---------------- */
+
+  var modeSeg = document.getElementById("modeSeg");
+
+  function applyModeChrome() {
+    document.body.classList.toggle("mode-read", MODE === "read");
+    Array.prototype.forEach.call(document.querySelectorAll("[data-card-mode]"), function (b) {
+      b.classList.toggle("on", b.getAttribute("data-card-mode") === MODE);
+    });
+    var dl = document.getElementById("pointList");
+    if (dl) dl.style.display = MODE === "read" ? "none" : "";
+  }
+
+  var memStates = { math: null, read: null };
+
+  function switchMode(m) {
+    if (m !== "read") m = "math";
+    if (m === MODE) return;
+    hideMbar();
+    memStates[MODE] = state;
+    MODE = m;
+    try { localStorage.setItem(MODE_STORE, m); } catch (e) {}
+    pendingSaved = null;
+    if (resumeBar) resumeBar.hidden = true;
+    applyModeChrome();
+    if (memStates[MODE]) {
+      state = memStates[MODE];
+    } else {
+      load(true);
+    }
+    renderAll();
+    showResume();
+    window.scrollTo(0, 0);
+  }
+
+  if (modeSeg) {
+    modeSeg.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-card-mode]") : null;
+      if (!b) return;
+      switchMode(b.getAttribute("data-card-mode"));
     });
   }
 
@@ -1691,6 +1881,9 @@
   }
 
   /* ---------------- 启动 ---------------- */
+
+  try { if (localStorage.getItem(MODE_STORE) === "read") MODE = "read"; } catch (e) {}
+  applyModeChrome();
 
   loadLook();
   loadSplit();
