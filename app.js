@@ -14,11 +14,11 @@
   var JPEG_Q = 0.85;
 
   var TEXT_KEYS_BY = {
-    math: ["point", "solution", "improve", "answer", "wrong", "reasonOther"],
+    math: ["point", "solution", "solution2", "improve", "answer", "wrong", "reasonOther"],
     read: ["solution", "cod", "improve", "trans", "right", "wrongopt", "vocab"]
   };
   var IMG_KEYS_BY = {
-    math: ["draft", "blank", "solution"],
+    math: ["draft", "blank", "solution", "solution2"],
     read: ["board", "blank", "solution"]
   };
 
@@ -69,10 +69,11 @@
     }
     return {
       id: uid(),
-      images: { draft: [], blank: [], solution: [] },
+      images: { draft: [], blank: [], solution: [], solution2: [] },
       reasons: [],
       solMode: "text",
-      text: { point: "", solution: "", improve: "", answer: "", wrong: "", reasonOther: "" }
+      sol2Mode: "text",
+      text: { point: "", solution: "", solution2: "", improve: "", answer: "", wrong: "", reasonOther: "" }
     };
   }
 
@@ -603,12 +604,33 @@
       '<input class="input-line" data-text="' + cid + ':reasonOther" placeholder="' + esc(H.reasonOther) + '" value="' +
       esc(card.text.reasonOther) + '"></div></div>';
 
+    var m1 = card.solMode === "image" ? "image" : "text";
+    var m2 = card.sol2Mode === "image" ? "image" : "text";
+    var seg1 = '<span class="seg seg-mini">' +
+      '<button type="button" data-solmode="text"' + (m1 === "text" ? ' class="on"' : "") + ">" + esc(FORM.solutionModes.text) + "</button>" +
+      '<button type="button" data-solmode="image"' + (m1 === "image" ? ' class="on"' : "") + ">" + esc(FORM.solutionModes.image) + "</button>" +
+      "</span>";
+    var seg2 = '<span class="seg seg-mini">' +
+      '<button type="button" data-solmode="text"' + (m2 === "text" ? ' class="on"' : "") + ">" + esc(FORM.solutionModes.text) + "</button>" +
+      '<button type="button" data-solmode="image"' + (m2 === "image" ? ' class="on"' : "") + ">" + esc(FORM.solutionModes.image) + "</button>" +
+      "</span>";
+
     var sol = '<div class="c c-sol sol-split" data-sol="' + cid + '">' +
       '<div class="c-h"><span class="t-green">' + esc(L.solution) + "</span>" +
-      ' <i class="t-note">左边打字 · 右边贴图</i></div>' +
-      '<div class="c-b">' +
-      '<div class="pane pane-text">' + mfHTML(card, "solution", H.solution, "mf-fill") + "</div>" +
-      '<div class="pane pane-image">' + slotHTML(card, "solution", H.blank) + "</div>" +
+      ' <i class="t-note">两边都能打字或贴图</i></div>' +
+      '<div class="c-b sol-duo">' +
+      '<div class="sol-pane mode-' + m1 + '" data-pane="1">' +
+      '<div class="pane-seg">' + seg1 + "</div>" +
+      '<div class="pane-body">' +
+      '<div class="pane-text">' + mfHTML(card, "solution", H.solution, "mf-fill") + "</div>" +
+      '<div class="pane-image">' + slotHTML(card, "solution", H.blank) + "</div>" +
+      "</div></div>" +
+      '<div class="sol-pane mode-' + m2 + '" data-pane="2">' +
+      '<div class="pane-seg">' + seg2 + "</div>" +
+      '<div class="pane-body">' +
+      '<div class="pane-text">' + mfHTML(card, "solution2", H.solution, "mf-fill") + "</div>" +
+      '<div class="pane-image">' + slotHTML(card, "solution2", H.blank) + "</div>" +
+      "</div></div>" +
       "</div></div>";
 
     var improve = '<div class="c c-improve">' +
@@ -731,17 +753,29 @@
 
     var other = (card.text.reasonOther || "").trim();
 
-    var hasImg = card.images.solution.length > 0;
-    var hasTxt = plainOf(card.text.solution).trim().length > 0;
+    /* 解法两栏，各自可能是文字或图片 */
+    function solCell(txtKey, imgKey) {
+      var hasI = (card.images[imgKey] || []).length > 0;
+      var hasT = plainOf(card.text[txtKey] || "").trim().length > 0;
+      if (!hasI && !hasT) return "";
+      var parts = [];
+      if (hasT) parts.push(box(card.text[txtKey], "fill"));
+      if (hasI) parts.push(imgs(card.images[imgKey]));
+      return '<div class="sol-cell">' +
+        (parts.length > 1 ? '<div class="sol-stack">' + parts.join("") + "</div>" : parts[0]) +
+        "</div>";
+    }
+
+    var cellA = solCell("solution", "solution");
+    var cellB = solCell("solution2", "solution2");
     var solBody;
-    if (hasTxt && hasImg) {
-      solBody = '<div class="sol-stack">' + box(card.text.solution, "fill") + imgs(card.images.solution) + "</div>";
-    } else if (hasImg) {
-      solBody = imgs(card.images.solution);
-    } else if (hasTxt) {
-      solBody = box(card.text.solution, "fill");
+    if (cellA || cellB) {
+      solBody = '<div class="sol-duo-print">' + cellA + cellB + "</div>";
     } else {
-      solBody = '<div class="val-box empty fill">\u2014</div>';
+      solBody = '<div class="sol-duo-print">' +
+        '<div class="sol-cell"><div class="val-box empty">\u2014</div></div>' +
+        '<div class="sol-cell"><div class="val-box empty">\u2014</div></div>' +
+        "</div>";
     }
 
     return '<section class="sheet">' +
@@ -1082,9 +1116,11 @@
       text: {},
       images: MODE === "read"
         ? { board: [], blank: [], solution: [] }
-        : { draft: [], blank: [], solution: [] },
+        : { draft: [], blank: [], solution: [], solution2: [] },
       reasons: [],
-      solMode: "text"
+      solMode: "text",
+      sol2Mode: "text",
+      text: { solution2: "" }
     };
     naturalLayout = false;
     document.getElementById("print-root").innerHTML = '<div class="doc">' + printSheet(blank) + "</div>";
@@ -1203,12 +1239,26 @@
       var cardEl = sb.closest("[data-sol]");
       var card = findCard(cardEl.getAttribute("data-sol"));
       if (!card) return;
-      card.solMode = sb.getAttribute("data-solmode");
-      cardEl.classList.remove("mode-text", "mode-image");
-      cardEl.classList.add("mode-" + card.solMode);
-      Array.prototype.forEach.call(cardEl.querySelectorAll("[data-solmode]"), function (b) {
-        b.classList.toggle("on", b.getAttribute("data-solmode") === card.solMode);
-      });
+      var mode = sb.getAttribute("data-solmode");
+      var pane = sb.closest(".sol-pane");
+
+      if (pane) {
+        var which = pane.getAttribute("data-pane");
+        if (which === "2") card.sol2Mode = mode;
+        else card.solMode = mode;
+        pane.classList.remove("mode-text", "mode-image");
+        pane.classList.add("mode-" + mode);
+        Array.prototype.forEach.call(pane.querySelectorAll("[data-solmode]"), function (b) {
+          b.classList.toggle("on", b.getAttribute("data-solmode") === mode);
+        });
+      } else {
+        card.solMode = mode;
+        cardEl.classList.remove("mode-text", "mode-image");
+        cardEl.classList.add("mode-" + mode);
+        Array.prototype.forEach.call(cardEl.querySelectorAll("[data-solmode]"), function (b) {
+          b.classList.toggle("on", b.getAttribute("data-solmode") === mode);
+        });
+      }
       save();
       return;
     }
