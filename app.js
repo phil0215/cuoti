@@ -570,10 +570,10 @@
     var cid = card.id;
 
     var head = (i === 0)
-      ? '<label class="doc-f"><span class="doc-k">Grade:</span><input data-doc="grade" value="' + esc(state.grade) + '"></label>' +
-        '<label class="doc-f"><span class="doc-k">Unit:</span><input data-doc="unit" value="' + esc(state.unit) + '"></label>'
-      : '<span class="doc-f"><span class="doc-k">Grade:</span><span class="doc-v" data-sync="grade">' + esc(state.grade) + "</span></span>" +
-        '<span class="doc-f"><span class="doc-k">Unit:</span><span class="doc-v" data-sync="unit">' + esc(state.unit) + "</span></span>";
+      ? '<label class="doc-f"><span class="doc-k">真题 · 年数</span><input data-doc="grade" placeholder="如 2023" value="' + esc(state.grade) + '"></label>' +
+        '<label class="doc-f"><span class="doc-k">卷子</span><input data-doc="unit" placeholder="如 美国3月" value="' + esc(state.unit) + '"></label>'
+      : '<span class="doc-f"><span class="doc-k">真题 · 年数</span><span class="doc-v" data-sync="grade">' + esc(state.grade) + "</span></span>" +
+        '<span class="doc-f"><span class="doc-k">卷子</span><span class="doc-v" data-sync="unit">' + esc(state.unit) + "</span></span>";
 
     var draft = '<div class="c c-draft">' +
       '<div class="c-h"><span class="t-orange">' + esc(L.draft[0]) + '</span> <i class="t-note">' + esc(L.draft[1]) + "</i></div>" +
@@ -780,8 +780,8 @@
 
     return '<section class="sheet">' +
       '<div class="doc-head">' +
-      '<span class="doc-f"><span class="doc-k">Grade:</span><span class="doc-v">' + esc(state.grade) + "</span></span>" +
-      '<span class="doc-f"><span class="doc-k">Unit:</span><span class="doc-v">' + esc(state.unit) + "</span></span>" +
+      '<span class="doc-f"><span class="doc-k">真题 · 年数</span><span class="doc-v">' + esc(state.grade) + "</span></span>" +
+      '<span class="doc-f"><span class="doc-k">卷子</span><span class="doc-v">' + esc(state.unit) + "</span></span>" +
       "</div>" +
       '<div class="cols">' +
       '<div class="col left">' +
@@ -2044,8 +2044,17 @@
       var sheets = Array.prototype.slice.call(root.querySelectorAll(".sheet"));
       var pages = sheets.map(function (sh) {
         var raw = sh.getBoundingClientRect().height;
-        var h = naturalLayout ? Math.max(raw + 14, 440) : Math.max(raw, A4H - PAD * 2);
-        return { node: sh, h: Math.ceil(h) };
+        if (naturalLayout) {
+          var cols = sh.querySelectorAll(".col");
+          var mh = 0;
+          Array.prototype.forEach.call(cols, function (c) {
+            mh = Math.max(mh, c.getBoundingClientRect().height);
+          });
+          raw = Math.max(mh, raw);
+          var h = Math.max(Math.ceil(raw) + 10, 440);
+          return { node: sh, h: h };
+        }
+        return { node: sh, h: Math.ceil(Math.max(raw, A4H - PAD * 2)) };
       });
       root.classList.remove("measuring");
       return pages;
@@ -2062,7 +2071,8 @@
     var svg =
       '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '">' +
       '<foreignObject x="0" y="0" width="' + W + '" height="' + H + '">' +
-      '<div xmlns="http://www.w3.org/1999/xhtml" class="doc' + (naturalLayout ? " natural" : "") + '" style="width:' + W +
+      '<div xmlns="http://www.w3.org/1999/xhtml" class="doc' +
+      (naturalLayout ? " natural fit" : "") + (MODE === "read" ? " doc-read" : "") + '" style="width:' + W +
       'px;height:' + H + 'px;overflow:hidden;">' +
       "<style>" + css + "\n.doc{" + lookCss() + "}</style>" +
       html +
