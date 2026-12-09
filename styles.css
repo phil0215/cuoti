@@ -1019,3 +1019,56 @@ body.split-narrow .bar .btn.primary{min-width:0; flex:1.3}
 
 body.split .panel{max-width:calc(var(--split-w) - 36px)}
 body.splitv .panel{max-height:calc(var(--split-h) - 110px)}
+
+/* ================= 模式切换：数学 / 阅读 ================= */
+
+.modeseg{
+  position:fixed;
+  left:118px;
+  top:16px;
+  z-index:70;
+  display:flex;
+  gap:2px;
+  padding:3px;
+  background:rgba(255,255,255,.94);
+  border:1px solid #e6e2d8;
+  border-radius:12px;
+  box-shadow:0 2px 8px rgba(0,0,0,.05);
+  -webkit-backdrop-filter:blur(10px);
+  backdrop-filter:blur(10px);
+}
+.modeseg button{
+  border:0;
+  background:transparent;
+  font:inherit;
+  font-size:13px;
+  line-height:1;
+  padding:8px 14px;
+  border-radius:9px;
+  color:#6b6558;
+  cursor:pointer;
+  transition:background .15s ease, color .15s ease;
+}
+.modeseg button:hover{color:#3a3a3a}
+.modeseg button.on{background:#1a1a1a; color:#fff}
+
+/* 阅读模式的卡片竖着排 */
+
+body.mode-read .col.left{flex:0 0 55%}
+
+body.mode-read .c-board{display:flex; flex-direction:column}
+body.mode-read .c-board > .c-b{flex:1; display:flex; flex-direction:column}
+body.mode-read .c-board .slot{flex:1 1 auto; min-height:300px}
+
+body.mode-read .c-cod .mf,
+body.mode-read .c-trans .mf,
+body.mode-read .c-right .mf,
+body.mode-read .c-wrongopt .mf,
+body.mode-read .c-improve .mf{min-height:66px}
+body.mode-read .c-vocab .mf{min-height:96px}
+body.mode-read .c-blank .slot{min-height:240px}
+
+/* 阅读用不上画图，把这个入口收起来 */
+body.mode-read #desmosBtn,
+body.mode-read #desmosBtn + .p-tip{display:none}
+
