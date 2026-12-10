@@ -1746,3 +1746,43 @@ body.dark .cz-edit,body.dark .cz-add,body.dark .cz-addgroup{background:#16161a; 
 .cz-toggle:hover{color:#6f6a61; border-color:#d8cdb4}
 .c-reason .cz-wrap{gap:4px}
 .c-reason .input-line{margin-top:2px}
+
+/* ---------------- 登录 / 注册 ---------------- */
+.gate{position:fixed; inset:0; z-index:300; display:flex; align-items:center; justify-content:center;
+  background:#f7f6f2; padding:24px; overflow:auto}
+body.dark .gate{background:#0b0b0c}
+.gate-card{width:min(380px,100%); text-align:center}
+.gate-title{font-size:26px; letter-spacing:.06em; margin:14px 0 6px; color:#1f1d1a}
+.gate-sub{font-size:12.5px; color:#a9a49a; margin:0 0 26px; letter-spacing:.04em}
+.gate-tabs{display:flex; gap:0; border-bottom:1px solid #e8e2d4; margin-bottom:20px}
+.gate-tab{flex:1; font:inherit; font-size:13.5px; padding:10px 0; background:transparent; border:0;
+  cursor:pointer; color:#a9a49a; border-bottom:2px solid transparent; margin-bottom:-1px; transition:.15s}
+.gate-tab.on{color:#1f1d1a; border-bottom-color:#1f1d1a}
+.gate-form{display:flex; flex-direction:column; gap:10px; text-align:left}
+.g-f{display:flex; flex-direction:column; gap:5px}
+.g-f span{font-size:11px; color:#a9a49a; letter-spacing:.04em}
+.g-f input{font:inherit; font-size:14px; padding:11px 13px; border-radius:10px; border:1px solid #e6dfcf;
+  background:#fffdf8; color:#2a2722; outline:none; transition:.15s}
+.g-f input:focus{border-color:#c9bda1; background:#fff}
+.gate-form.g-upmode .g-up{display:flex}
+.gate-form:not(.g-upmode) .g-up{display:none}
+.g-submit{margin-top:8px; font:inherit; font-size:14px; padding:12px; border-radius:10px; border:0;
+  background:#1f1d1a; color:#f7f3e8; cursor:pointer; letter-spacing:.05em}
+.g-submit:disabled{opacity:.5; cursor:default}
+.g-msg{margin-top:12px; font-size:12px; line-height:1.7; color:#b0564a; min-height:18px}
+.g-msg.ok{color:#4a7a52}
+.g-foot{margin-top:18px}
+.g-link{font:inherit; font-size:11.5px; background:transparent; border:0; color:#b0aa9e; cursor:pointer; text-decoration:underline; text-underline-offset:3px}
+.g-link:hover{color:#6f6a61}
+.g-tok{width:100%; margin-top:10px; font:inherit; font-size:12px; padding:9px 12px; border-radius:9px;
+  border:1px solid #e6dfcf; background:#fffdf8; outline:none}
+body.dark .gate-title{color:#f0ece4}
+body.dark .gate-tab.on{color:#f0ece4; border-bottom-color:#f0ece4}
+body.dark .gate-tabs{border-color:#2a2a2e}
+body.dark .g-f input,body.dark .g-tok{background:#141416; border-color:#2a2a2e; color:#e8e4dc}
+body.dark .g-submit{background:#f0ece4; color:#141416}
+body.gated #stage,body.gated #home,body.gated .bar{display:none !important}
+.p-btn.p-quiet{background:transparent; border-color:#e8e2d4; color:#a9a49a}
+.p-btn.p-quiet:hover{color:#b0564a; border-color:#e4c9c4}
+.gate .home-mark{display:inline-flex; margin:0 auto 4px; font-size:20px; width:46px; height:46px}
+.gate[hidden]{display:none}
