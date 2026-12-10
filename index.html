@@ -20,7 +20,7 @@
     }
   } catch (e) {}
 
-  var BUILD = "20261211n";
+  var BUILD = "20261211o";
   try {
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.json(); })
@@ -36,8 +36,8 @@
   } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="styles.css?v=20261211n">
-<link rel="stylesheet" href="print.css?v=20261211n">
+<link rel="stylesheet" href="styles.css?v=20261211o">
+<link rel="stylesheet" href="print.css?v=20261211o">
 </head>
 <body>
 
@@ -105,6 +105,7 @@
     </button>
 
     <p class="home-note">不用登录 · 数据只在这台设备的浏览器里</p>
+    <button class="fb-link" id="fbBtn" type="button">用着不顺手？说一句</button>
   </div>
 </div>
 
@@ -123,6 +124,26 @@
   <span class="setbtn-t">功能</span>
 </button>
 
+
+<div class="fb-mask" id="fbMask" hidden></div>
+
+<div class="panel panel-wide fb-panel" id="fbPanel" hidden>
+  <div class="fb-head">
+    <h3>反馈</h3>
+    <button class="lib-x" id="fbClose" type="button" aria-label="关闭">×</button>
+  </div>
+  <div class="fb-kinds">
+    <button class="fb-kind on" data-kind="bug" type="button">哪里不对</button>
+    <button class="fb-kind" data-kind="idea" type="button">想要的功能</button>
+    <button class="fb-kind" data-kind="other" type="button">其他</button>
+  </div>
+  <textarea class="fb-ta" id="fbText" placeholder="具体是哪一页、哪一格？写清楚一点，改起来才快。"></textarea>
+  <p class="fb-foot">点「提交」会打开 GitHub 的提交页，内容已经填好，按一下绿色按钮就发出去了。也可以「复制」直接发给我。</p>
+  <div class="fb-acts">
+    <button class="btn ghost" id="fbCopy" type="button">复制</button>
+    <button class="btn primary" id="fbSend" type="button">提交</button>
+  </div>
+</div>
 
 <div class="lib-mask" id="libMask" hidden></div>
 
@@ -288,7 +309,7 @@
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="config.js?v=20261211n"></script>
-<script src="app.js?v=20261211n"></script>
+<script src="config.js?v=20261211o"></script>
+<script src="app.js?v=20261211o"></script>
 </body>
 </html>
