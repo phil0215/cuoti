@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f5f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
+<title>错题卡</title>
+<link rel="canonical" href="https://phil0215.github.io/cuoti/math">
+<script>
+/* 地址：/cuoti/home /cuoti/math /cuoti/reading，带 ?id= 直接打开某一道
+   老的 ?v=xxx 链接照样能用，打开后悄悄把尾巴去掉 */
+(function () {
+  function rootPath() {
+    var p = location.pathname;
+    if (/\/(home|math|reading)\/?$/.test(p)) return p.replace(/\/(home|math|reading)\/?$/, "/");
+    return p.replace(/[^\/]*$/, "");
+  }
+  var ROOT = rootPath().replace(/\/$/, "");
+  window.__ROOT = ROOT;
+
+  var BUILD = "20261211t";
+  window.__BUILD = BUILD;
+
+  try {
+    if (/[?&](v|f|_r)=/.test(location.search) && !/[?&]fresh\b/.test(location.search)) {
+      var mid = /[?&]id=([^&]*)/.exec(location.search);
+      history.replaceState(null, "", location.pathname + (mid ? "?id=" + mid[1] : "") + location.hash);
+    }
+  } catch (e) {}
+
+  try {
+    fetch(ROOT + "/version.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.v || j.v === BUILD) return;
+        if (String(j.v) <= BUILD) return;
+        /* 不自动刷新：正在写的东西（尤其 Desmos 里的图）会全没 */
+        var fire = function () {
+          if (window.cuotiOfferUpdate) window.cuotiOfferUpdate(j.v);
+        };
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fire);
+        else fire();
+      })
+      .catch(function () {});
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="../styles.css?v=20261211t">
+<link rel="stylesheet" href="../print.css?v=20261211t">
+</head>
+<body>
+
+<div class="home" id="home">
+  <div class="home-wrap">
+
+    <div class="home-head">
+      <div class="home-mark">错</div>
+      <div class="home-words">
+        <h1>错题本</h1>
+        <p>一道题，一页纸。</p>
+      </div>
+    </div>
+
+    <div class="tiles">
+
+      <button class="tile" data-enter="math" type="button">
+        <span class="tile-ico tile-ico-math">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <path d="M4 33h32" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M5 8h30" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".28"/>
+            <path d="M20 5v30" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".28"/>
+            <path d="M7 31c6.5 0 9-22 16-22 6.4 0 8.6 14 12 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="26" cy="9" r="2.2" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="tile-body">
+          <span class="tile-t">数学</span>
+          <span class="tile-d">草稿 · 考点 · 死因 · 解法 · 答案</span>
+        </span>
+        <span class="tile-art" aria-hidden="true"><i class="ln"></i><i class="ln"></i><i class="ln short"></i></span>
+        <span class="tile-foot">8 个格子<i class="dot">·</i>带 Desmos 分屏</span>
+        <span class="tile-go">开始<i>→</i></span>
+      </button>
+
+      <button class="tile" data-enter="read" type="button">
+        <span class="tile-ico tile-ico-read">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <path d="M9 8h16.5c2 0 3.5 1.5 3.5 3.5V33H12.5C10.6 33 9 31.4 9 29.5V8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M9 29.5c0-1.9 1.6-3.5 3.5-3.5H29" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            <path d="M14 14h9M14 18h11M14 22h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="tile-body">
+          <span class="tile-t">阅读</span>
+          <span class="tile-d">原题 · 解法 · 考点翻译 · 生词</span>
+        </span>
+        <span class="tile-art alt" aria-hidden="true"><i class="ln"></i><i class="ln"></i><i class="ln short"></i></span>
+        <span class="tile-foot">9 个格子<i class="dot">·</i>不用画图</span>
+        <span class="tile-go">开始<i>→</i></span>
+      </button>
+
+    </div>
+
+    <button class="libbar" id="libBtn" type="button">
+      <span class="libbar-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 7.5C4 6.1 5.1 5 6.5 5H19v14H6.5C5.1 19 4 17.9 4 16.5v-9z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 16.2c0-1.2 1-2.2 2.2-2.2H19" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </span>
+      <span class="libbar-body">
+        <span class="libbar-t">仓库</span>
+        <span class="libbar-d">已经写过的错题都在这</span>
+      </span>
+      <span class="libbar-c" id="libCount">还空着</span>
+      <span class="libbar-go" aria-hidden="true">→</span>
+    </button>
+
+    <p class="home-note">默认只存在这台设备 · 跨设备用设置里的云同步</p>
+    <button class="fb-link" id="fbBtn" type="button">用着不顺手？说一句</button>
+  </div>
+</div>
+
+<div id="stage">
+
+<button class="backbtn" id="backBtn" type="button" aria-label="回到首页">
+  <i>‹</i>首页
+</button>
+
+<div class="titlewrap" id="titleWrap" hidden>
+  <input class="title-input" id="titleInput" type="text" maxlength="40" placeholder="未命名" aria-label="这份错题的名字">
+</div>
+
+<button class="setbtn" id="setBtn" type="button" aria-expanded="false" aria-controls="lookPanel">
+  <span class="setbtn-dot"><i></i><i></i><i></i></span>
+  <span class="setbtn-t">功能</span>
+</button>
+
+
+<div class="acc-mask" id="accMask" hidden></div>
+
+<div class="panel panel-wide acc-panel" id="accPanel" hidden>
+  <div class="lib-head">
+    <h3>账户</h3>
+    <button class="lib-x" id="accClose" type="button" aria-label="关闭">×</button>
+  </div>
+  <div class="acc-list" id="accList"></div>
+  <div class="acc-new">
+    <input class="acc-in" id="accNewName" type="text" maxlength="16" placeholder="新账户名字，比如 小李">
+    <input class="acc-in" id="accNewPass" type="password" maxlength="32" placeholder="密码（可以不设）">
+    <button class="btn primary" id="accCreate" type="button">新建</button>
+  </div>
+</div>
+
+<div class="fb-mask" id="fbMask" hidden></div>
+
+<div class="panel panel-wide fb-panel" id="fbPanel" hidden>
+  <div class="fb-head">
+    <h3>反馈</h3>
+    <button class="lib-x" id="fbClose" type="button" aria-label="关闭">×</button>
+  </div>
+  <div class="fb-kinds">
+    <button class="fb-kind on" data-kind="bug" type="button">哪里不对</button>
+    <button class="fb-kind" data-kind="idea" type="button">想要的功能</button>
+    <button class="fb-kind" data-kind="other" type="button">其他</button>
+  </div>
+  <textarea class="fb-ta" id="fbText" placeholder="具体是哪一页、哪一格？写清楚一点，改起来才快。"></textarea>
+  <p class="fb-foot">点「提交」会打开 GitHub 的提交页，内容已经填好，按一下绿色按钮就发出去了。也可以「复制」直接发给我。</p>
+  <div class="fb-acts">
+    <button class="btn ghost" id="fbCopy" type="button">复制</button>
+    <button class="btn primary" id="fbSend" type="button">提交</button>
+  </div>
+</div>
+
+<div class="lib-mask" id="libMask" hidden></div>
+
+<div class="panel panel-wide lib-panel" id="libPanel" hidden>
+  <div class="lib-head">
+    <h3>仓库</h3>
+    <div class="lib-tabs" role="tablist">
+      <button class="lib-tab on" data-lib="read" type="button" role="tab">阅读</button>
+      <button class="lib-tab" data-lib="math" type="button" role="tab">数学</button>
+    </div>
+    <button class="lib-x" id="libClose" type="button" aria-label="关闭">×</button>
+  </div>
+  <div class="lib-list" id="libList"></div>
+</div>
+
+<div class="panel" id="lookPanel" hidden>
+  <div class="p-head">
+    <b>功能</b>
+    <button class="p-x" id="panelClose" type="button" aria-label="关闭">✕</button>
+  </div>
+
+  <div class="p-sec">
+    <div class="p-label">模板</div>
+    <div class="tpl-row" id="tplRow"></div>
+  </div>
+
+  <div class="p-sec">
+    <div class="p-label">字体</div>
+    <div class="opt-row" id="fontRow"></div>
+  </div>
+
+  <div class="p-sec">
+    <div class="p-label">字号<span class="p-val" id="fsVal">100%</span></div>
+    <input class="rng" id="fsRange" type="range" min="90" max="125" step="5" value="100" aria-label="字号">
+  </div>
+
+  <div class="p-sec">
+    <div class="p-label">字体颜色</div>
+    <div class="ink-row" id="inkRow"></div>
+  </div>
+
+  <div class="p-sec">
+    <label class="sw-row">
+      <span>打开时自动接上上次写的内容</span>
+      <input type="checkbox" id="autoResume">
+    </label>
+    <div class="p-tip">默认开：刷新页面、更新代码后内容都还在；关掉则每次都是全新一张</div>
+  </div>
+
+  <div class="p-sec">
+    <div class="p-label">账户<span class="p-val" id="accName">本机</span></div>
+    <button class="p-btn" id="accBtn" type="button">切换 / 新建账户</button>
+    <div class="p-tip">每个账户的错题分开存，换个人用这台设备不会互相看到。</div>
+  </div>
+
+  <div class="p-sec p-desmos">
+    <button class="p-btn" id="desmosBtn" type="button">打开 Desmos（分屏）</button>
+    <div class="p-tip">CollegeBoard 版，开在右边，拖中间那条线能调两边的大小</div>
+  </div>
+
+  <div class="p-sec">
+    <div class="p-label">云同步<span class="p-val" id="syncState">没连</span></div>
+    <input class="acc-in sync-in" id="syncTok" type="password" autocomplete="off" placeholder="GitHub token（只存这台设备）">
+    <div class="sync-row">
+      <button class="p-btn" id="syncUp" type="button">上传</button>
+      <button class="p-btn" id="syncDown" type="button">拉取</button>
+    </div>
+    <div class="p-tip">上传会把当前账户的错题加密后放到仓库的 accounts/账户名 文件夹里。密码就是登录密码，忘了就解不开。</div>
+  </div>
+
+  <div class="p-sec p-last p-note-sec">
+    <div class="p-note">不连网也能用：所有东西默认只存在这台设备的浏览器里（IndexedDB，比 localStorage 大得多）。连上云同步后才会往 GitHub 写。</div>
+  </div>
+</div>
+
+
+<div class="panel panel-wide" id="importPanel" hidden>
+  <div class="p-head">
+    <b>导入错题</b>
+    <button class="p-x" id="importClose" type="button" aria-label="关闭">✕</button>
+  </div>
+
+  <div class="p-sec">
+    <div class="drop" id="importDrop" tabindex="0" role="button" aria-label="选择错题截图">
+      <b>拖图片 / PDF 进来，或者点这里选</b>
+      <span>一张图 = 一页；PDF 一页 = 一页 · 自动裁白边 · 自动放进「草稿」和「空题」</span>
+      <em>也可以直接 Ctrl+V 粘贴截图</em>
+    </div>
+    <input type="file" id="importFile" accept="image/*,application/pdf" multiple hidden>
+    <div class="imp-range">
+      <span>PDF 只导第</span>
+      <input type="number" id="impFrom" value="1" min="1" inputmode="numeric" aria-label="起始页">
+      <span>页 到第</span>
+      <input type="number" id="impTo" value="8" min="1" inputmode="numeric" aria-label="结束页">
+      <span>页</span>
+    </div>
+    <div class="p-tip">大文件按页读，不会整份塞进内存；页数多的时候先导你最想看的那几页。</div>
+  </div>
+
+  <div class="p-sec">
+    <div class="p-label">或者把题目文字粘进来</div>
+    <textarea class="imp-ta" id="importText" rows="4" placeholder="A) … B) … C) … D) …&#10;Answer: B&#10;也可以粘导入码 {…}"></textarea>
+    <div class="imp-row">
+      <button class="p-btn" id="importParse" type="button">拆开填进去</button>
+    </div>
+    <div class="p-tip">认出 Answer 就按它把选项分到「正确选项 / 错误选项」；没认出就四个都放「错误选项」，答案你自己点。</div>
+  </div>
+
+  <div class="p-sec p-last p-note-sec">
+    <div class="p-note">导入后就是普通卡片，每一格都能改。图片只留在你这台设备上，不上传服务器。</div>
+  </div>
+</div>
+
+<div class="resume" id="resumeBar" hidden>
+  <span class="r-txt">上次的草稿 · <b id="resumeN">1</b> 张</span>
+  <button class="r-go" id="resumeGo" type="button">继续</button>
+  <button class="r-drop" id="resumeDrop" type="button">不要了</button>
+</div>
+
+<main id="pages"></main>
+
+<datalist id="pointList"></datalist>
+
+<div class="bar">
+  <div class="addgrp">
+    <button class="btn ghost" id="addBtn" type="button">＋ 添加</button>
+    <input class="count" id="pageCount" type="number" min="1" max="30" value="1" inputmode="numeric" aria-label="一次添加几张">
+    <span class="countunit">张</span>
+  </div>
+  <button class="btn ghost" id="importBtn" type="button" aria-expanded="false" aria-controls="importPanel">导入</button>
+  <button class="btn ghost bar-desmos" id="barDesmos" type="button">Desmos</button>
+  <button class="btn ghost" id="clearBtn" type="button">清空</button>
+  <button class="btn save" id="saveBtn" type="button">保存</button>
+  <div class="expwrap">
+    <button class="btn primary" id="exportBtn" type="button">导出</button>
+    <div class="menu" id="exportMenu" hidden>
+      <button type="button" data-mode="pdf"><b>PDF</b><span>直接下载文件，一页一张 A4</span></button>
+      <button type="button" data-mode="png"><b>单张图片</b><span>每页导出一张 PNG</span></button>
+      <button type="button" data-mode="long"><b>长图</b><span>所有页拼成一张长图</span></button>
+      <button type="button" data-mode="blank"><b>空白模板</b><span>下载空白 A4，打印手写</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<div class="mbar" id="mbar" hidden>
+  <button type="button" data-ins="sqrt" title="根号">√</button>
+  <button type="button" data-ins="cbrt" title="立方根">∛</button>
+  <button type="button" data-ins="sup" title="上标">x²</button>
+  <button type="button" data-ins="sub" title="下标">x₂</button>
+  <i class="mbar-sp"></i>
+  <button type="button" data-ins="π" title="π">π</button>
+  <button type="button" data-ins="°" title="度">°</button>
+  <button type="button" data-ins="≤" title="小于等于">≤</button>
+  <button type="button" data-ins="≥" title="大于等于">≥</button>
+  <button type="button" data-ins="≠" title="不等于">≠</button>
+  <button type="button" data-ins="×" title="乘">×</button>
+  <button type="button" data-ins="÷" title="除">÷</button>
+</div>
+
+</div><!-- /stage -->
+
+<div class="splith" id="splitBar" title="拖我调比例"></div>
+<div class="dragshield" id="dragShield"></div>
+
+<div class="dpane" id="desmosPane">
+  <div class="d-head">
+    <span class="d-title">Desmos</span>
+    <div class="d-acts">
+      <a class="d-link" href="https://www.desmos.com/testing/collegeboard/graphing?lang=en" target="_blank" rel="noopener">新窗口打开</a>
+      <button class="d-x" id="desmosClose" type="button">关闭</button>
+    </div>
+  </div>
+  <iframe id="desmosFrame" src="about:blank" title="Desmos 图形计算器" allow="fullscreen; clipboard-write"></iframe>
+</div>
+
+<div id="print-root" class="doc"></div>
+
+<input type="file" id="fileInput" accept="image/*" multiple hidden>
+
+<script src="../config.js?v=20261211t"></script>
+<script src="../app.js?v=20261211t"></script>
+</body>
+</html>
