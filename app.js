@@ -10,6 +10,7 @@
   var MODE_STORE = "cuoti:mode:v1";
   var STORE = "cuoti:card:v5";
   var STORE_READ = "cuoti:card:read:v1";
+  var LIB_STORE = "cuoti:lib:v1";
   var MAX_SIDE = 1400;
   var JPEG_Q = 0.85;
 
@@ -368,41 +369,237 @@
   /* 打开先给全新一张；上次有内容的话挂在「继续上次」上，点了才回来 */
   var pendingSaved = null;
 
-  function load(isSwitch) {
-    var saved = readSaved();
+  /* ---------------- 仓库：存多份错题 ---------------- */
 
-    var fresh = !isSwitch && location.search.indexOf("fresh") >= 0;
-    if (fresh) {
-      try { localStorage.removeItem(storeKey()); } catch (e) {}
-      if (window.history && history.replaceState) {
-        history.replaceState(null, "", location.pathname + location.hash);
+  var lib = { items: [] };
+  var CURID = null;
+  var libTab = "read";
+
+  function loadLib() {
+    try {
+      var raw = localStorage.getItem(LIB_STORE);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && o.items) lib = o;
       }
-      state = defaultState();
+    } catch (e) {}
+    if (!lib.items) lib.items = [];
+
+    /* 老版本只留了一份草稿，搬进来，别丢 */
+    if (!lib.items.length) {
+      var legacy = [
+        { m: "read", k: STORE_READ, t: "上次的阅读" },
+        { m: "math", k: STORE, t: "上次的数学" }
+      ];
+      for (var i = 0; i < legacy.length; i++) {
+        try {
+          var r = localStorage.getItem(legacy[i].k);
+          if (!r) continue;
+          var d = JSON.parse(r);
+          if (!hasContent(d)) continue;
+          lib.items.push({
+            id: uid(), mode: legacy[i].m, title: legacy[i].t,
+            updated: Date.now(), data: d
+          });
+        } catch (e) {}
+      }
+      if (lib.items.length) saveLib();
+    }
+  }
+
+  function saveLib() {
+    try {
+      localStorage.setItem(LIB_STORE, JSON.stringify(lib));
+      warnedQuota = false;
+      if (libCount) libCount.textContent = lib.items.length ? lib.items.length + " 道" : "还空着";
+    } catch (e) {
+      if (!warnedQuota) {
+        warnedQuota = true;
+        alert("浏览器本地空间满了，新的错题可能没存住。\n建议先导出 PDF，再删掉几份旧的。");
+      }
+    }
+  }
+
+  function entryOf(id) {
+    for (var i = 0; i < lib.items.length; i++) if (lib.items[i].id === id) return lib.items[i];
+    return null;
+  }
+
+  function curEntry() { return CURID ? entryOf(CURID) : null; }
+
+  /* 把当前 state 写回它那一份；还没有就现开一份 */
+  function persist() {
+    if (!state) return;
+    var e = curEntry();
+    if (!e) {
+      if (!hasContent(state)) return;   /* 一张白纸就别占仓库了 */
+      CURID = uid();
+      e = { id: CURID, mode: MODE, title: "", updated: Date.now(), data: state };
+      lib.items.unshift(e);
+    }
+    e.data = state;
+    e.mode = MODE;
+    e.updated = Date.now();
+    saveLib();
+  }
+
+  function newEntry(m) {
+    if (m !== "read") m = "math";
+    MODE = m;
+    try { localStorage.setItem(MODE_STORE, m); } catch (e) {}
+    memStates = { math: null, read: null };
+    applyModeChrome();
+    state = defaultState();
+    CURID = uid();
+    lib.items.unshift({ id: CURID, mode: m, title: "", updated: Date.now(), data: state });
+    saveLib();
+    setTitleUI(true);
+    renderAll();
+    if (homeEl) homeEl.hidden = true;
+    window.scrollTo(0, 0);
+  }
+
+  function openEntry(id) {
+    var e = entryOf(id);
+    if (!e) return;
+    MODE = e.mode === "read" ? "read" : "math";
+    try { localStorage.setItem(MODE_STORE, MODE); } catch (ev) {}
+    memStates = { math: null, read: null };
+    CURID = id;
+    applyModeChrome();
+    state = e.data || defaultState();
+    e.data = state;
+    setTitleUI(true);
+    renderAll();
+    closeLib();
+    if (homeEl) homeEl.hidden = true;
+    window.scrollTo(0, 0);
+  }
+
+  function delEntry(id) {
+    var e = entryOf(id);
+    if (!e) return;
+    if (!confirm("删掉「" + (e.title || "未命名") + "」？删了找不回来。")) return;
+    lib.items = lib.items.filter(function (x) { return x.id !== id; });
+    if (CURID === id) CURID = null;
+    saveLib();
+    renderLib();
+  }
+
+  var titleWrap = document.getElementById("titleWrap");
+  var titleInput = document.getElementById("titleInput");
+  var libPanel = document.getElementById("libPanel");
+  var libList = document.getElementById("libList");
+  var libCount = document.getElementById("libCount");
+
+  function setTitleUI(show) {
+    var e = curEntry();
+    if (titleInput) titleInput.value = e ? (e.title || "") : "";
+    if (titleWrap) titleWrap.hidden = !show;
+  }
+
+  if (titleInput) {
+    titleInput.addEventListener("input", function () {
+      var e = curEntry();
+      if (!e) { persist(); e = curEntry(); }
+      if (!e) return;
+      e.title = titleInput.value.slice(0, 40);
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(saveLib, 300);
+    });
+    titleInput.addEventListener("blur", function () { persist(); });
+    titleInput.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") { ev.preventDefault(); titleInput.blur(); }
+    });
+  }
+
+  function fmtDay(t) {
+    var d = new Date(t || Date.now());
+    return (d.getMonth() + 1) + " 月 " + d.getDate() + " 日";
+  }
+
+  function renderLib() {
+    if (libCount) libCount.textContent = lib.items.length ? lib.items.length + " 道" : "还空着";
+    if (!libList) return;
+    var arr = lib.items.filter(function (x) { return x.mode === libTab; });
+    arr.sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); });
+    if (!arr.length) {
+      libList.innerHTML = '<p class="lib-empty">' + (libTab === "read" ? "阅读" : "数学") +
+        '这边还空着。回首页点上面那张卡，写一道就进来了。</p>';
       return;
     }
+    var out = "";
+    for (var i = 0; i < arr.length; i++) {
+      var e = arr[i];
+      var pc = e.data && e.data.cards ? e.data.cards.length : 0;
+      var bits = [];
+      if (e.data && e.data.grade) bits.push(e.data.grade);
+      bits.push(pc + " 张");
+      bits.push(fmtDay(e.updated));
+      out += '<div class="lib-row">' +
+        '<button class="lib-item" type="button" data-open="' + e.id + '">' +
+        '<span class="lib-nm">' + esc(e.title || "未命名") + '</span>' +
+        '<span class="lib-sub">' + esc(bits.join(" · ")) + '</span>' +
+        '</button>' +
+        '<button class="lib-del" type="button" data-del="' + e.id + '" aria-label="删除">×</button>' +
+        '</div>';
+    }
+    libList.innerHTML = out;
+  }
 
-    if (saved && hasContent(saved)) {
-      if (LOOK.auto) {          /* 默认直接接上：刷新、更新代码都不丢内容 */
-        state = saved;
-        toast("已恢复上次写的内容", 1600);
+  var libMask = document.getElementById("libMask");
+
+  function openLib() {
+    if (!libPanel) return;
+    libTab = "read";
+    Array.prototype.forEach.call(libPanel.querySelectorAll(".lib-tab"), function (b) {
+      b.classList.toggle("on", b.getAttribute("data-lib") === "read");
+    });
+    renderLib();
+    libPanel.hidden = false;
+    if (libMask) libMask.hidden = false;
+  }
+
+  function closeLib() {
+    if (libPanel) libPanel.hidden = true;
+    if (libMask) libMask.hidden = true;
+  }
+
+  if (libMask) libMask.addEventListener("click", closeLib);
+
+  var libBtn = document.getElementById("libBtn");
+  if (libBtn) libBtn.addEventListener("click", openLib);
+  var libClose = document.getElementById("libClose");
+  if (libClose) libClose.addEventListener("click", closeLib);
+  if (libPanel) {
+    libPanel.addEventListener("click", function (e) {
+      var tb = e.target.closest ? e.target.closest("[data-lib]") : null;
+      if (tb) {
+        libTab = tb.getAttribute("data-lib") === "math" ? "math" : "read";
+        Array.prototype.forEach.call(libPanel.querySelectorAll(".lib-tab"), function (b) {
+          b.classList.toggle("on", b === tb);
+        });
+        renderLib();
         return;
       }
-      pendingSaved = saved;
-      state = defaultState();
-      return;
-    }
+      var del = e.target.closest ? e.target.closest("[data-del]") : null;
+      if (del) { delEntry(del.getAttribute("data-del")); return; }
+      var op = e.target.closest ? e.target.closest("[data-open]") : null;
+      if (op) openEntry(op.getAttribute("data-open"));
+    });
+  }
 
-    state = saved || defaultState();
+  function load() {
+    if (location.search.indexOf("fresh") >= 0 && window.history && history.replaceState) {
+      history.replaceState(null, "", location.pathname + location.hash);
+    }
+    state = defaultState();
   }
 
   /* 关页面/切后台时立刻落盘，避免最后几个字没写上 */
   function flushSave() {
-    if (pendingSaved) return;
     clearTimeout(saveTimer);
-    try {
-      localStorage.setItem(storeKey(), JSON.stringify(state));
-      warnedQuota = false;
-    } catch (e) {}
+    persist();
   }
   window.addEventListener("pagehide", flushSave);
   document.addEventListener("visibilitychange", function () {
@@ -410,21 +607,8 @@
   });
 
   function save() {
-    if (pendingSaved) return;      /* 还没决定要不要继续，别把旧草稿冲掉 */
     clearTimeout(saveTimer);
-    var key = storeKey();          /* 定时器里再取会跟着模式跑，先抓住 */
-    var snap = state;
-    saveTimer = setTimeout(function () {
-      try {
-        localStorage.setItem(key, JSON.stringify(snap));
-        warnedQuota = false;
-      } catch (e) {
-        if (!warnedQuota) {
-          warnedQuota = true;
-          alert("浏览器本地空间满了，这次的改动可能没存住。\n建议先导出 PDF。");
-        }
-      }
-    }, 400);
+    saveTimer = setTimeout(persist, 400);
   }
 
   /* ---------------- 图片 ---------------- */
@@ -971,7 +1155,10 @@
     var d = new Date();
     var mm = ("0" + (d.getMonth() + 1)).slice(-2);
     var dd = ("0" + d.getDate()).slice(-2);
-    return (MODE === "read" ? "阅读错题本-" : "数学错题本-") + d.getFullYear() + mm + dd + ".pdf";
+    var ce = curEntry();
+    var head = (ce && ce.title) ? ce.title : (MODE === "read" ? "阅读错题本" : "数学错题本");
+    head = head.replace(/[\\/:*?"<>|]/g, " ").trim().slice(0, 40) || "错题本";
+    return head + "-" + d.getFullYear() + mm + dd + ".pdf";
   }
 
   function downloadBlob(blob, name) {
@@ -1534,6 +1721,7 @@
     if (resumeBar) resumeBar.hidden = true;
     state = defaultState();
     try { localStorage.removeItem(storeKey()); } catch (e) {}
+    persist();
     renderAll();
     window.scrollTo({ top: 0 });
   });
@@ -1620,6 +1808,8 @@
   function goHome() {
     hideMbar();
     openPanel(false);
+    closeLib();
+    if (titleWrap) titleWrap.hidden = true;
     if (exportMenu) exportMenu.hidden = true;
     if (homeEl) homeEl.hidden = false;
     window.scrollTo(0, 0);
@@ -1629,7 +1819,7 @@
     homeEl.addEventListener("click", function (e) {
       var b = e.target.closest ? e.target.closest("[data-enter]") : null;
       if (!b) return;
-      enterMode(b.getAttribute("data-enter"));
+      newEntry(b.getAttribute("data-enter"));
     });
   }
 
@@ -2888,14 +3078,13 @@
   buildLookUI();
   applyLook();
 
+  loadLib();
   load();
   renderPoints();
   renderAll();
-  showResume();
+  renderLib();
 
-  /* 上次停在某个模式里、而且写过东西：刷新后直接回到那个模式，不先进首页 */
-  try {
-    var lastMode = localStorage.getItem(MODE_STORE);
-    if (lastMode && hasContent(state) && homeEl) homeEl.hidden = true;
-  } catch (e) {}
+  /* 一进来永远是首页：新建走上面两张卡，写过的都进仓库 */
+  if (homeEl) homeEl.hidden = false;
+  if (titleWrap) titleWrap.hidden = true;
 })();
