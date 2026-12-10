@@ -560,6 +560,7 @@
     renderAll();
     if (homeEl) homeEl.hidden = true;
     if (!silent) go(m === "read" ? "reading" : "math", CURID);
+    autoDesmos();
     window.scrollTo(0, 0);
   }
 
@@ -578,6 +579,7 @@
     closeLib();
     if (homeEl) homeEl.hidden = true;
     if (!silent) go(MODE === "read" ? "reading" : "math", CURID);
+    autoDesmos();
     window.scrollTo(0, 0);
   }
 
@@ -606,7 +608,7 @@
   if (titleInput) {
     titleInput.addEventListener("input", function () {
       var e = curEntry();
-      if (!e) { persist(); e = curEntry(); }
+      if (!e) { dirty = true; persist(); e = curEntry(); }
       if (!e) return;
       e.title = titleInput.value.slice(0, 40);
       clearTimeout(saveTimer);
@@ -2167,6 +2169,7 @@
     setTitleUI(true);
     renderAll();
     if (homeEl) homeEl.hidden = true;
+    autoDesmos();
     window.scrollTo(0, 0);
   }
 
@@ -2236,6 +2239,7 @@
     }
     if (homeEl) homeEl.hidden = true;
     go(m === "read" ? "reading" : "math", CURID);
+    autoDesmos();
     window.scrollTo(0, 0);
   }
 
@@ -2480,6 +2484,7 @@
 
   var DESMOS_URL = "https://www.desmos.com/testing/collegeboard/graphing?lang=en";
   var SPLIT_STORE = "cuoti:split:v1";
+  var SPLIT_OPEN = "cuoti:splitopen:v1";   /* 分屏是不是开着，刷新后照旧 */
 
   var desmosPane = document.getElementById("desmosPane");
   var desmosFrame = document.getElementById("desmosFrame");
@@ -2541,6 +2546,7 @@
       }
     }
     splitOpen = true;
+    try { localStorage.setItem(SPLIT_OPEN, "1"); } catch (e) {}
     openPanel(false);
     hideMbar();
     applySplit();
@@ -2548,7 +2554,17 @@
 
   function closeDesmos() {
     splitOpen = false;
+    try { localStorage.setItem(SPLIT_OPEN, "0"); } catch (e) {}
     applySplit();
+  }
+
+  /* 上次开着分屏，进到数学/阅读界面就自动开回来（首页不开，省得白加载） */
+  function autoDesmos() {
+    if (splitOpen) return;
+    if (!homeEl || !homeEl.hidden) return;
+    var on = false;
+    try { on = localStorage.getItem(SPLIT_OPEN) === "1"; } catch (e) {}
+    if (on) openDesmos();
   }
 
   document.getElementById("desmosBtn").addEventListener("click", openDesmos);
