@@ -192,7 +192,9 @@ body{
 .slot:hover{border-color:#b9a276}
 .slot:focus-visible{outline:2px solid var(--orange); outline-offset:2px}
 .slot.is-over{border-style:solid; border-color:var(--orange); background:#fffaf0}
-.slot.has{border-style:solid; border-color:transparent; background:transparent; cursor:default; padding:0}
+.slot.has{border-style:solid; border-color:transparent; background:transparent; cursor:default; padding:0; align-items:flex-start; justify-content:flex-start; min-height:0}
+/* 有图之后"再加一张"的小框占地方，点空白处一样能加 */
+.slot.has .thumb-add{display:none}
 
 .slot-empty{
   font-size:12.5px;
