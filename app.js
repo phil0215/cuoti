@@ -1495,7 +1495,7 @@
     if (!files.length) return;
     e.preventDefault();
 
-    if (importPanel && !importPanel.hidden) { importImages(files); return; }
+    if (importPanel && !importPanel.hidden) { importFiles(files); return; }
 
     var target = activeSlot;
     if (!target) {
@@ -2500,6 +2500,107 @@
     return [c];
   }
 
+
+  /* PDF：用 pdf.js 一页一页渲染成图，一页就是一张卡 */
+  var pdfjsLoading = null;
+
+  function loadPDFJS() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (pdfjsLoading) return pdfjsLoading;
+    var v = (typeof BUILD !== "undefined" && BUILD) ? BUILD : "1";
+    pdfjsLoading = new Promise(function (resolve, reject) {
+      var sc = document.createElement("script");
+      sc.src = "pdf.min.js?v=" + v;
+      sc.onload = function () {
+        if (!window.pdfjsLib) return reject(new Error("pdf.js 没起来"));
+        try {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = "pdf.worker.min.js?v=" + v;
+        } catch (e) {}
+        resolve(window.pdfjsLib);
+      };
+      sc.onerror = function () { reject(new Error("pdf.min.js 下载失败")); };
+      document.head.appendChild(sc);
+    });
+    return pdfjsLoading;
+  }
+
+  function importFiles(files) {
+    var list = Array.prototype.slice.call(files || []);
+    var pdfs = list.filter(function (f) {
+      return /pdf/i.test(f.type) || /\.pdf$/i.test(f.name || "");
+    });
+    var imgs = list.filter(function (f) { return /^image\//.test(f.type); });
+    if (imgs.length) importImages(imgs);
+    if (pdfs.length) importPDF(pdfs[0]);
+  }
+
+  function importPDF(file) {
+    if (!file) return;
+    if (file.size > 60 * 1024 * 1024) {
+      alert("这个 PDF 有 " + Math.round(file.size / 1048576) + "MB，太大了，先在电脑上拆成小份再导");
+      return;
+    }
+    if (importDrop) importDrop.classList.add("busy");
+    var made = [];
+
+    loadPDFJS().then(function (lib) {
+      return new Promise(function (res, rej) {
+        var fr = new FileReader();
+        fr.onload = function () { res(new Uint8Array(fr.result)); };
+        fr.onerror = function () { rej(new Error("文件读不出来")); };
+        fr.readAsArrayBuffer(file);
+      }).then(function (buf) {
+        return lib.getDocument({ data: buf }).promise;
+      });
+    }).then(function (doc) {
+      var total = doc.numPages;
+      var n = Math.min(total, 12);
+      var seq = Promise.resolve();
+      for (var i = 1; i <= n; i++) {
+        (function (idx) {
+          seq = seq.then(function () {
+            toast("正在把第 " + idx + " / " + n + " 页变成图");
+            return doc.getPage(idx).then(function (page) {
+              var base = page.getViewport({ scale: 2 });
+              var k = Math.min(1, 1700 / Math.max(base.width, base.height));
+              var vp = page.getViewport({ scale: 2 * k });
+              var cv = document.createElement("canvas");
+              cv.width = Math.round(vp.width);
+              cv.height = Math.round(vp.height);
+              var g = cv.getContext("2d");
+              g.fillStyle = "#fff";
+              g.fillRect(0, 0, cv.width, cv.height);
+              return page.render({ canvasContext: g, viewport: vp, background: "#fff" }).promise.then(function () {
+                return trimEdge(cv.toDataURL("image/jpeg", 0.9));
+              }).then(function (u) { made.push(u); });
+            });
+          });
+        })(i);
+      }
+      return seq.then(function () { return { n: n, total: total }; });
+    }).then(function (info) {
+      if (!made.length) throw new Error("一页都没渲染出来");
+      var cards = made.map(function (u) {
+        var c = emptyCard();
+        if (MODE === "read") {
+          c.images.board = [u];
+          c.images.blank = [u];
+        } else {
+          c.images.draft = [u];
+          c.images.blank = [u];
+        }
+        return c;
+      });
+      pushImported(cards);
+      closeImport();
+      if (info.total > info.n) toast("PDF 共 " + info.total + " 页，先导了前 " + info.n + " 页");
+    }).catch(function (e) {
+      alert("这个 PDF 没读出来：" + (e && e.message ? e.message : e) + "\n换个 PDF 试试，或者先用截图导。");
+    }).then(function () {
+      if (importDrop) importDrop.classList.remove("busy");
+    });
+  }
+
   if (importBtn) {
     importBtn.addEventListener("click", function () {
       if (importPanel.hidden) openImport();
@@ -2525,12 +2626,12 @@
     importDrop.addEventListener("drop", function (e) {
       e.preventDefault();
       importDrop.classList.remove("is-over");
-      importImages(e.dataTransfer.files);
+      importFiles(e.dataTransfer.files);
     });
   }
   if (importFile) {
     importFile.addEventListener("change", function () {
-      importImages(importFile.files);
+      importFiles(importFile.files);
       importFile.value = "";
     });
   }
