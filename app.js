@@ -2534,32 +2534,163 @@
     if (pdfs.length) importPDF(pdfs[0]);
   }
 
+  var impFrom = document.getElementById("impFrom");
+  var impTo = document.getElementById("impTo");
+
+  /* 大文件不整份读进内存：用 File.slice 按 pdf.js 要的范围一段段给 */
+  function openPDFDoc(lib, file) {
+    var CHUNK = 1024 * 1024;
+    if (lib.PDFDataRangeTransport && file.size > CHUNK * 3) {
+      return new Promise(function (resolve, reject) {
+        file.slice(0, CHUNK).arrayBuffer().then(function (buf) {
+          var transport = new lib.PDFDataRangeTransport(file.size, new Uint8Array(buf), false);
+          transport.requestDataRange = function (begin, end) {
+            file.slice(begin, end).arrayBuffer().then(function (b) {
+              transport.onDataRange(begin, new Uint8Array(b));
+            }).catch(function (e) { transport.onDataError(e); });
+          };
+          lib.getDocument({
+            range: transport,
+            disableAutoFetch: true,
+            disableStream: true
+          }).promise.then(resolve).catch(function () {
+            if (file.size > 160 * 1024 * 1024) {
+              reject(new Error("这份 PDF 结构特殊，浏览器没法只读需要的那几页"));
+              return;
+            }
+            readAll(lib, file).then(resolve).catch(reject);
+          });
+        }).catch(reject);
+      });
+    }
+    return readAll(lib, file);
+  }
+
+  function readAll(lib, file) {
+    return new Promise(function (res, rej) {
+      var fr = new FileReader();
+      fr.onload = function () { res(new Uint8Array(fr.result)); };
+      fr.onerror = function () { rej(new Error("文件读不出来")); };
+      fr.readAsArrayBuffer(file);
+    }).then(function (buf) {
+      return lib.getDocument({ data: buf }).promise;
+    });
+  }
+
+  /* 把一页的文字按行拼回来（PDF 里文字是散的点，得自己排版） */
+  function pageText(page) {
+    return page.getTextContent({ normalizeWhitespace: true }).then(function (tc) {
+      var items = (tc.items || []).filter(function (i) {
+        return i && typeof i.str === "string" && i.str.trim();
+      });
+      if (!items.length) return "";
+      var rows = {};
+      items.forEach(function (it) {
+        var y = Math.round(it.transform[5] / 4) * 4;
+        (rows[y] = rows[y] || []).push(it);
+      });
+      var ys = Object.keys(rows).map(Number).sort(function (a, b) { return b - a; });
+      var lines = ys.map(function (y) {
+        return rows[y]
+          .sort(function (a, b) { return a.transform[4] - b.transform[4]; })
+          .map(function (i) { return i.str; })
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .trim();
+      }).filter(Boolean);
+      return joinParagraph(lines).join("\n");
+    }).catch(function () { return ""; });
+  }
+
+  /* PDF 一行一行吐字，句子常被折断；把小写接小写的两行缝回去 */
+  function joinParagraph(lines) {
+    var out = [];
+    for (var i = 0; i < lines.length; i++) {
+      var cur = lines[i];
+      var prev = out.length ? out[out.length - 1] : "";
+      if (prev && /[a-z,;]$/.test(prev) && /^[a-z(]/.test(cur)) {
+        out[out.length - 1] = prev + " " + cur;
+      } else {
+        out.push(cur);
+      }
+    }
+    return out;
+  }
+
+  /* 从一页文字里认出选项、答案、解析 */
+  function fieldsFromText(txt) {
+    var out = { opts: {}, order: [], key: "", expl: "" };
+    if (!txt) return out;
+
+    txt.split("\n").forEach(function (line) {
+      var m = line.match(/^\s*\(?([A-D])\)?\s*[\.\)．、:：]\s*(\S.{0,100})$/);
+      if (m && !out.opts[m[1]]) {
+        out.opts[m[1]] = m[2].trim();
+        out.order.push(m[1]);
+      }
+    });
+
+    var am = txt.match(/(?:正确答案|答案|answer)\s*[:：]?\s*\(?([A-D])\)?(?:\s|$)/i);
+    if (am) out.key = am[1].toUpperCase();
+
+    var ex = txt.match(/(?:解析|详解|explanation|solution)\s*[:：]?\s*([\s\S]{10,1400})/i);
+    if (ex) {
+      var body = ex[1];
+      var cut = body.search(/(?:正确答案|答案|answer)\s*[:：]/i);
+      if (cut > 0) body = body.slice(0, cut);
+      out.expl = body.replace(/\n{2,}/g, "\n").trim();
+    }
+    return out;
+  }
+
+  function cardFromPage(url, f) {
+    var c = emptyCard();
+    if (MODE === "read") {
+      c.images.board = [url];
+      c.images.blank = [url];
+      if (f.key && f.opts[f.key]) {
+        c.text.right = f.key + ". " + f.opts[f.key];
+        c.text.wrongopt = f.order.filter(function (k) { return k !== f.key; })
+          .map(function (k) { return k + ". " + f.opts[k]; }).join("\n");
+      } else if (f.order.length) {
+        c.text.wrongopt = f.order.map(function (k) { return k + ". " + f.opts[k]; }).join("\n");
+      }
+      if (f.expl) c.text.solution = esc(f.expl).replace(/\n/g, "<br>");
+    } else {
+      c.images.draft = [url];
+      c.images.blank = [url];
+      if (f.key) {
+        c.text.answer = (f.opts[f.key] && f.opts[f.key].length <= 28) ? f.opts[f.key] : f.key;
+      }
+      if (f.expl) c.text.solution = esc(f.expl).replace(/\n/g, "<br>");
+    }
+    return c;
+  }
+
   function importPDF(file) {
     if (!file) return;
-    if (file.size > 60 * 1024 * 1024) {
-      alert("这个 PDF 有 " + Math.round(file.size / 1048576) + "MB，太大了，先在电脑上拆成小份再导");
-      return;
-    }
     if (importDrop) importDrop.classList.add("busy");
     var made = [];
+    var doc = null;
 
     loadPDFJS().then(function (lib) {
-      return new Promise(function (res, rej) {
-        var fr = new FileReader();
-        fr.onload = function () { res(new Uint8Array(fr.result)); };
-        fr.onerror = function () { rej(new Error("文件读不出来")); };
-        fr.readAsArrayBuffer(file);
-      }).then(function (buf) {
-        return lib.getDocument({ data: buf }).promise;
-      });
-    }).then(function (doc) {
-      var total = doc.numPages;
-      var n = Math.min(total, 12);
+      return openPDFDoc(lib, file);
+    }).then(function (d) {
+      doc = d;
+      var total = d.numPages;
+      var from = Math.max(1, parseInt(impFrom && impFrom.value, 10) || 1);
+      var to = parseInt(impTo && impTo.value, 10) || 8;
+      if (to < from) to = from;
+      if (from > total) from = total;
+      if (to > total) to = total;
+      if (to - from + 1 > 20) to = from + 19;
+
+      var count = to - from + 1;
       var seq = Promise.resolve();
-      for (var i = 1; i <= n; i++) {
-        (function (idx) {
+      for (var p = from; p <= to; p++) {
+        (function (idx, step) {
           seq = seq.then(function () {
-            toast("正在把第 " + idx + " / " + n + " 页变成图");
+            toast("正在读第 " + step + " / " + count + " 页（共 " + total + " 页）");
             return doc.getPage(idx).then(function (page) {
               var base = page.getViewport({ scale: 2 });
               var k = Math.min(1, 1700 / Math.max(base.width, base.height));
@@ -2570,33 +2701,47 @@
               var g = cv.getContext("2d");
               g.fillStyle = "#fff";
               g.fillRect(0, 0, cv.width, cv.height);
+
+              var txtP = pageText(page);
+
               return page.render({ canvasContext: g, viewport: vp, background: "#fff" }).promise.then(function () {
-                return trimEdge(cv.toDataURL("image/jpeg", 0.9));
-              }).then(function (u) { made.push(u); });
+                var url = cv.toDataURL("image/jpeg", 0.9);
+                cv.width = 0;
+                cv.height = 0;
+                return trimEdge(url);
+              }).then(function (u) {
+                return txtP.then(function (t) {
+                  made.push({ url: u, f: fieldsFromText(t) });
+                });
+              });
             });
           });
-        })(i);
+        })(p, p - from + 1);
       }
-      return seq.then(function () { return { n: n, total: total }; });
+      return seq.then(function () { return { total: total, from: from, to: to }; });
     }).then(function (info) {
       if (!made.length) throw new Error("一页都没渲染出来");
-      var cards = made.map(function (u) {
-        var c = emptyCard();
-        if (MODE === "read") {
-          c.images.board = [u];
-          c.images.blank = [u];
-        } else {
-          c.images.draft = [u];
-          c.images.blank = [u];
-        }
-        return c;
-      });
+      var cards = made.map(function (it) { return cardFromPage(it.url, it.f); });
       pushImported(cards);
       closeImport();
-      if (info.total > info.n) toast("PDF 共 " + info.total + " 页，先导了前 " + info.n + " 页");
+
+      var nAns = 0, nOpt = 0, nExpl = 0;
+      made.forEach(function (o) {
+        if (o.f.key) nAns++;
+        if (o.f.order.length >= 2) nOpt++;
+        if (o.f.expl) nExpl++;
+      });
+      var tips = [];
+      if (nAns) tips.push("答案 " + nAns + " 个");
+      if (MODE === "read" && nOpt) tips.push("选项 " + nOpt + " 组");
+      if (nExpl) tips.push("解析 " + nExpl + " 段");
+      var msg = "导入 " + cards.length + " 页" + (tips.length ? "，已填 " + tips.join(" / ") : "（没提取到文字，只出了图）");
+      if (info.total > info.to) msg += "；全份共 " + info.total + " 页";
+      toast(msg, 4200);
     }).catch(function (e) {
-      alert("这个 PDF 没读出来：" + (e && e.message ? e.message : e) + "\n换个 PDF 试试，或者先用截图导。");
+      alert("这个 PDF 没读出来：" + (e && e.message ? e.message : e) + "\n可以改小页码范围再试，或者先用截图导。");
     }).then(function () {
+      if (doc && doc.destroy) { try { doc.destroy(); } catch (e) {} }
       if (importDrop) importDrop.classList.remove("busy");
     });
   }
