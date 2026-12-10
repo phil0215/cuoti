@@ -1717,3 +1717,24 @@ body.dark .cz-track{background:#232327}
 body.dark .cz-track i{background:#8a6a58}
 body.dark .cz-n,body.dark .cz-sum{color:#9a958c}
 body.dark .cz-group{border-color:#26262a}
+
+.cz-edit{font:inherit; font-size:12px; padding:4px 12px; border-radius:999px; cursor:pointer;
+  border:1px solid #e6dfcf; background:#fffdf8; color:#6f6a61; margin-left:auto; margin-right:8px}
+.cz-edit.on{background:#f0ead9; border-color:#dccfae; color:#3f3b34}
+.cz-eds{display:flex; flex-wrap:wrap; gap:6px}
+.cz-e{display:inline-flex; align-items:center; gap:4px; font-size:12px; padding:3px 4px 3px 9px;
+  border-radius:7px; background:#fffdf8; border:1px solid #e9e2d2; color:#5e5a52}
+.cz-e button{font:inherit; border:0; background:transparent; color:#b9b3a7; cursor:pointer; padding:0 4px; font-size:14px; line-height:1}
+.cz-e button:hover{color:#b0564a}
+.cz-add{font:inherit; font-size:12px; padding:3px 9px; border-radius:7px; cursor:pointer;
+  border:1px dashed #ddd4bf; background:transparent; color:#8d887e}
+.cz-add:hover{border-color:#c9bda1; color:#5e5a52}
+.cz-delg{font:inherit; font-size:11px; padding:2px 8px; border-radius:999px; cursor:pointer;
+  border:1px solid transparent; background:transparent; color:#bcb5a7; margin-left:auto}
+.cz-delg:hover{color:#b0564a}
+.cz-addgroup{display:block; width:100%; margin-top:12px; font:inherit; font-size:12.5px; padding:9px;
+  border-radius:9px; cursor:pointer; border:1px dashed #ddd4bf; background:transparent; color:#8d887e}
+.cz-addgroup:hover{border-color:#c9bda1; color:#5e5a52}
+.cz-tip{margin-top:10px; font-size:11.5px; line-height:1.8; color:#a9a49a}
+body.dark .cz-e{background:#16161a; border-color:#2a2a2e; color:#c7c2b8}
+body.dark .cz-edit,body.dark .cz-add,body.dark .cz-addgroup{background:#16161a; border-color:#2f2f34; color:#9a958c}
