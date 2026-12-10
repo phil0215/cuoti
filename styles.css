@@ -1410,5 +1410,5 @@ body.mode-read .p-desmos{display:none}
 .imp-ta:focus{outline:none; border-color:#c79a52; background:#fff}
 .imp-row{margin-top:8px}
 
-/* 只有一张图时铺满整格，别缩在左边 */
-.thumbs > .thumb:only-child{grid-column:1 / -1}
+/* 每张图独占一行、铺满整格，别缩在左边一半 */
+.thumbs > .thumb{grid-column:1 / -1}
