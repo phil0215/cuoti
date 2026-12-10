@@ -968,15 +968,30 @@
       '<div class="c-b"><input class="input-line" list="pointList" data-text="' + cid + ':point"' +
       ' placeholder="' + esc(H.point) + '" value="' + esc(card.text.point) + '"></div></div>';
 
-    var czBlock = causeGroups().map(function (g) {
-      var items = g.items.map(function (it) {
-        var val = g.g + "·" + it;
-        var on = card.reasons.indexOf(val) >= 0;
-        return '<button type="button" class="cz' + (on ? " on" : "") + '" data-cause="' + cid +
-          '" data-val="' + esc(val) + '">' + esc(it) + "</button>";
-      }).join("");
-      return '<div class="cz-g"><span class="cz-gn">' + esc(g.g) + '</span><span class="cz-list">' + items + "</span></div>";
-    }).join("");
+    function czChip(val, label, alt) {
+      var on = card.reasons.indexOf(val) >= 0 || (alt && card.reasons.indexOf(alt) >= 0);
+      return '<button type="button" class="cz' + (on ? " on" : "") + '" data-cause="' + cid +
+        '" data-val="' + esc(val) + '"' + (alt ? ' data-alt="' + esc(alt) + '"' : "") + ">" + esc(label) + "</button>";
+    }
+
+    var czBlock;
+    if (card._czAll) {
+      czBlock = causeGroups().map(function (g) {
+        return '<div class="cz-g"><span class="cz-gn">' + esc(g.g) + '</span><span class="cz-list">' +
+          g.items.map(function (it) { return czChip(g.g + "\u00b7" + it, it); }).join("") +
+          "</span></div>";
+      }).join("") +
+      '<div class="cz-g"><span class="cz-gn"></span><span class="cz-list">' +
+      '<button type="button" class="cz cz-toggle" data-czmore="' + cid + '">收起</button></span></div>';
+    } else {
+      czBlock = '<div class="cz-g cz-quick"><span class="cz-list">' +
+        (FORM.quickCauses || []).map(function (v) {
+          var t = QUICK_MAP[v];
+          return czChip(t || v, v, t ? v : null);
+        }).join("") +
+        '<button type="button" class="cz cz-toggle" data-czmore="' + cid + '">更多</button>' +
+        "</span></div>";
+    }
 
     var reason = '<div class="c c-reason">' +
       '<div class="c-h"><span class="t-red">' + esc(L.reason) + "</span></div>" +
@@ -2011,16 +2026,28 @@
   });
 
   pages.addEventListener("click", function (e) {
+    var more = e.target.closest ? e.target.closest("[data-czmore]") : null;
+    if (more) {
+      var mc = findCard(more.getAttribute("data-czmore"));
+      if (mc) { mc._czAll = !mc._czAll; renderAll(); }
+      return;
+    }
     var b = e.target.closest ? e.target.closest("[data-cause]") : null;
     if (!b) return;
     e.preventDefault();
     var card = findCard(b.getAttribute("data-cause"));
     if (!card) return;
     var val = b.getAttribute("data-val");
-    var i = card.reasons.indexOf(val);
-    if (i >= 0) card.reasons.splice(i, 1);
-    else card.reasons.push(val);
-    b.classList.toggle("on", i < 0);
+    var alt = b.getAttribute("data-alt");
+    var had = false;
+    for (var i = card.reasons.length - 1; i >= 0; i--) {
+      if (card.reasons[i] === val || (alt && card.reasons[i] === alt)) {
+        card.reasons.splice(i, 1);
+        had = true;
+      }
+    }
+    if (!had) card.reasons.push(val);
+    b.classList.toggle("on", !had);
     save();
     if (czPanel && !czPanel.hidden) renderCauseStats();
   });
@@ -3694,6 +3721,14 @@
     "读题/漏信息": "读题·读题时漏信息"
   };
 
+  /* 卡片上这几个快捷项，能对上库里的就存库里的值，对不上的原样存 */
+  var QUICK_MAP = {
+    "读题/漏信息": "读题·读题时漏信息",
+    "没思路": "算题·没思路",
+    "知识点不清": "算题·知识点记错/不熟",
+    "时间不够": "其他·时间不够"
+  };
+
   /* 错因库是可以自己改的：改过的存在 lib.causes 里，跟着账户走、云同步也带上 */
   function causeGroups() {
     if (lib && lib.causes && lib.causes.length) return lib.causes;
@@ -3731,6 +3766,7 @@
   function collectCauses() {
     var counts = {}, total = 0, marked = 0, marks = 0, old = 0;
     var valid = {};
+    (FORM.quickCauses || []).forEach(function (v) { valid[v] = 1; });
     causeGroups().forEach(function (g) {
       g.items.forEach(function (it) { valid[g.g + "·" + it] = 1; });
     });
@@ -3800,6 +3836,18 @@
     Object.keys(d.counts).forEach(function (k) { if (d.counts[k] > max) max = d.counts[k]; });
 
     var html = "";
+    var qs = 0;
+    (FORM.quickCauses || []).forEach(function (v) { qs += (d.counts[QUICK_MAP[v] || v] || 0) + (d.counts[v] || 0); });
+    if (qs) {
+      html += '<div class="cz-group"><div class="cz-gh"><b>常用</b><span>' + qs + " 处</span></div>";
+      (FORM.quickCauses || []).forEach(function (v) {
+        var vc = (d.counts[QUICK_MAP[v] || v] || 0) + (d.counts[v] || 0);
+        html += '<div class="cz-row"><span class="cz-n" title="' + esc(v) + '">' + esc(v) + '</span>' +
+          '<span class="cz-track' + (vc ? " has" : "") + '">' + (vc ? '<i style="width:' + Math.round(vc / max * 100) + '%"></i>' : "") + '</span>' +
+          '<span class="cz-v">' + vc + "</span></div>";
+      });
+      html += "</div>";
+    }
     causeGroups().forEach(function (g) {
       var sum = 0;
       g.items.forEach(function (it) { sum += d.counts[g.g + "·" + it] || 0; });
@@ -3845,6 +3893,15 @@
       if (!rows[src]) rows[src] = {};
       (e.data.cards || []).forEach(function (c) {
         (c.reasons || []).forEach(function (v) {
+          var qHit = null;
+          (FORM.quickCauses || []).forEach(function (q) {
+            if (!qHit && (v === q || v === QUICK_MAP[q])) qHit = q;
+          });
+          if (qHit) {
+            qCount[src] = qCount[src] || {};
+            qCount[src][qHit] = (qCount[src][qHit] || 0) + 1;
+            return;
+          }
           var k = causeOf(v);
           var key = k || "旧标记·" + v;
           rows[src][key] = (rows[src][key] || 0) + 1;
@@ -3857,12 +3914,15 @@
       g.items.forEach(function (it) { flat.push({ g: g.g, it: it, v: g.g + "·" + it }); });
     });
 
-    var l1 = ["题目"], l2 = [""];
+    var l1 = ["题目", "常用"], l2 = ["", "（卡片上的快捷项）"];
+    (FORM.quickCauses || []).forEach(function (v) { l1.push("常用"); l2.push(v); });
+    var qCount = {};
     flat.forEach(function (f) { l1.push(f.g); l2.push(f.it); });
 
     var lines = [l1.map(csvCell).join(","), l2.map(csvCell).join(",")];
     Object.keys(rows).forEach(function (src) {
       var line = [src];
+      (FORM.quickCauses || []).forEach(function (v) { line.push((qCount[src] || {})[v] || 0); });
       flat.forEach(function (f) { line.push(rows[src][f.v] || 0); });
       lines.push(line.map(csvCell).join(","));
     });
