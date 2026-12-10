@@ -453,3 +453,12 @@
 .doc.natural .col.right .c-answer .val-box{flex:1 1 auto; min-width:0}
 
 /* 阅读：右栏六格平均撑满（只认右栏，别把左边贴图卡拉高） */
+
+/* 手写笔迹叠在解法上 */
+
+.doc .sol-cell .ink-img{
+  position:absolute; inset:0; width:100%; height:100%;
+  object-fit:fill; pointer-events:none;
+}
+.doc .sol-cell.ink-host{position:relative; min-height:43mm; min-width:0; justify-content:flex-start}
+.doc .sol-cell.ink-host .val-box{flex:0 0 auto; width:100%; box-sizing:border-box; overflow:hidden}
