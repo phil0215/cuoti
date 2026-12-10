@@ -1671,3 +1671,10 @@ body.mode-read .p-desmos{display:none}
 .sync-in{width:100%; flex:1 1 100%}
 .sync-row{display:flex; gap:8px; margin-top:8px}
 .sync-row .p-btn{flex:1}
+.upd-bar{position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:400;
+  display:flex; align-items:center; gap:10px; padding:9px 10px 9px 16px; border-radius:999px;
+  background:#1a1a1a; color:#f3f1ec; font-size:13px; box-shadow:0 8px 26px rgba(0,0,0,.22)}
+.upd-bar button{font:inherit; border:0; cursor:pointer; border-radius:999px}
+.upd-bar #updGo{background:#f0ead9; color:#1a1a1a; padding:6px 14px; font-weight:500}
+.upd-bar #updX{background:transparent; color:#8d8a83; padding:4px 8px; font-size:16px; line-height:1}
+@media (max-width:560px){.upd-bar{bottom:14px; font-size:12px}}
