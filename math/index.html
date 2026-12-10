@@ -19,7 +19,7 @@
   var ROOT = rootPath().replace(/\/$/, "");
   window.__ROOT = ROOT;
 
-  var BUILD = "20261211y";
+  var BUILD = "20261211z";
   window.__BUILD = BUILD;
 
   try {
@@ -46,10 +46,37 @@
   } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="../styles.css?v=20261211y">
-<link rel="stylesheet" href="../print.css?v=20261211y">
+<link rel="stylesheet" href="../styles.css?v=20261211z">
+<link rel="stylesheet" href="../print.css?v=20261211z">
 </head>
 <body>
+
+<div class="gate" id="gate" hidden>
+  <div class="gate-card">
+    <div class="home-mark">错</div>
+    <h1 class="gate-title">错题本</h1>
+    <p class="gate-sub">一道题，一页纸。</p>
+
+    <div class="gate-tabs" role="tablist">
+      <button class="gate-tab on" data-gate="in" type="button" role="tab">登录</button>
+      <button class="gate-tab" data-gate="up" type="button" role="tab">注册</button>
+    </div>
+
+    <form class="gate-form" id="gateForm" autocomplete="on">
+      <label class="g-f"><span>用户名</span><input id="gName" maxlength="16" autocomplete="username" spellcheck="false"></label>
+      <label class="g-f g-up"><span>邮箱</span><input id="gEmail" type="email" autocomplete="email" spellcheck="false"></label>
+      <label class="g-f"><span>密码</span><input id="gPass" type="password" autocomplete="current-password"></label>
+      <button class="g-submit" id="gGo" type="submit">登录</button>
+    </form>
+
+    <div class="g-msg" id="gMsg"></div>
+
+    <div class="g-foot">
+      <button class="g-link" id="gTokBtn" type="button">这台设备还没接仓库？填 token</button>
+      <input class="g-tok" id="gTok" type="password" placeholder="GitHub token（只存这台设备，用来注册和保存）" hidden>
+    </div>
+  </div>
+</div>
 
 <div class="home" id="home">
   <div class="home-wrap">
@@ -248,6 +275,7 @@
   <div class="p-sec">
     <div class="p-label">账户<span class="p-val" id="accName">本机</span></div>
     <button class="p-btn" id="accBtn" type="button">切换 / 新建账户</button>
+    <button class="p-btn p-quiet" id="logoutBtn" type="button">退出登录</button>
     <div class="p-tip">每个账户的错题分开存，换个人用这台设备不会互相看到。</div>
   </div>
 
@@ -377,7 +405,7 @@
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="../config.js?v=20261211y"></script>
-<script src="../app.js?v=20261211y"></script>
+<script src="../config.js?v=20261211z"></script>
+<script src="../app.js?v=20261211z"></script>
 </body>
 </html>
