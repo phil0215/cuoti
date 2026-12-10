@@ -374,6 +374,95 @@
   /* 打开先给全新一张；上次有内容的话挂在「继续上次」上，点了才回来 */
   var pendingSaved = null;
 
+  /* ---------------- 账户（本机，多个人分开用同一台设备） ---------------- */
+
+  var ACC_KEY = "cuoti:acc:v1";
+  var ACCOUNTS_DB = "accounts";
+  var accounts = [];
+  var CUR_ACC = null;
+
+  function b64(buf) {
+    var b = new Uint8Array(buf), s = "";
+    for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return btoa(s);
+  }
+  function unb64(str) {
+    var s = atob(str), b = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+    return b;
+  }
+  function hashPass(pass, saltB64) {
+    var enc = new TextEncoder();
+    return crypto.subtle.importKey("raw", enc.encode(pass), "PBKDF2", false, ["deriveBits"])
+      .then(function (k) {
+        return crypto.subtle.deriveBits(
+          { name: "PBKDF2", salt: unb64(saltB64), iterations: 120000, hash: "SHA-256" },
+          k, 256
+        );
+      }).then(b64);
+  }
+  function findAcc(name) {
+    for (var i = 0; i < accounts.length; i++) if (accounts[i].name === name) return accounts[i];
+    return null;
+  }
+
+  function loadAccounts() {
+    return kvGet(ACCOUNTS_DB).then(function (a) {
+      accounts = Array.isArray(a) ? a : [];
+      if (!accounts.length) {
+        accounts = [{ name: "本机", salt: "", hash: "", created: Date.now() }];
+        return kvSet(ACCOUNTS_DB, accounts);
+      }
+    }).catch(function () {
+      accounts = [{ name: "本机", salt: "", hash: "", created: Date.now() }];
+    }).then(function () {
+      var last = null;
+      try { last = localStorage.getItem(ACC_KEY); } catch (e) {}
+      CUR_ACC = (findAcc(last) || accounts[0]).name;
+      try { localStorage.setItem(ACC_KEY, CUR_ACC); } catch (e) {}
+    });
+  }
+
+  /* ---------------- 本机数据库（IndexedDB，比 localStorage 大得多） ---------------- */
+
+  var IDB_NAME = "cuoti";
+  var IDB_VER = 1;
+  var _db = null;
+
+  function idbOpen() {
+    if (_db) return Promise.resolve(_db);
+    return new Promise(function (res, rej) {
+      if (!window.indexedDB) { rej(new Error("no-idb")); return; }
+      var r = indexedDB.open(IDB_NAME, IDB_VER);
+      r.onupgradeneeded = function () {
+        var db = r.result;
+        if (!db.objectStoreNames.contains("kv")) db.createObjectStore("kv");
+      };
+      r.onsuccess = function () { _db = r.result; res(_db); };
+      r.onerror = function () { rej(r.error || new Error("idb")); };
+    });
+  }
+
+  function kvGet(k) {
+    return idbOpen().then(function (db) {
+      return new Promise(function (res, rej) {
+        var q = db.transaction("kv", "readonly").objectStore("kv").get(k);
+        q.onsuccess = function () { res(q.result); };
+        q.onerror = function () { rej(q.error); };
+      });
+    });
+  }
+
+  function kvSet(k, v) {
+    return idbOpen().then(function (db) {
+      return new Promise(function (res, rej) {
+        var q = db.transaction("kv", "readwrite").objectStore("kv").put(v, k);
+        q.onsuccess = function () { res(true); };
+        q.onerror = function () { rej(q.error); };
+      });
+    });
+  }
+
   /* ---------------- 仓库：存多份错题 ---------------- */
 
   var lib = { items: [] };
@@ -381,49 +470,55 @@
   var dirty = false;
   var libTab = "read";
 
-  function loadLib() {
-    try {
-      var raw = localStorage.getItem(LIB_STORE);
-      if (raw) {
-        var o = JSON.parse(raw);
-        if (o && o.items) lib = o;
-      }
-    } catch (e) {}
-    if (!lib.items) lib.items = [];
+  function libKey() { return "lib:" + (CUR_ACC || "local"); }
 
-    /* 老版本只留了一份草稿，搬进来，别丢 */
-    if (!lib.items.length) {
-      var legacy = [
-        { m: "read", k: STORE_READ, t: "上次的阅读" },
-        { m: "math", k: STORE, t: "上次的数学" }
-      ];
-      for (var i = 0; i < legacy.length; i++) {
-        try {
-          var r = localStorage.getItem(legacy[i].k);
-          if (!r) continue;
-          var d = JSON.parse(r);
-          if (!hasContent(d)) continue;
-          lib.items.push({
-            id: uid(), mode: legacy[i].m, title: legacy[i].t,
-            updated: Date.now(), data: d
-          });
-        } catch (e) {}
+  function loadLib() {
+    return kvGet(libKey()).then(function (o) {
+      if (o && o.items) { lib = o; return; }
+      /* 第一次用 IndexedDB：把老 localStorage 里的东西搬过来 */
+      var old = null;
+      try { old = JSON.parse(localStorage.getItem(LIB_STORE) || "null"); } catch (e) {}
+      if (old && old.items) lib = old;
+    }).catch(function () {
+      try {
+        var old2 = JSON.parse(localStorage.getItem(LIB_STORE) || "null");
+        if (old2 && old2.items) lib = old2;
+      } catch (e) {}
+    }).then(function () {
+      if (!lib.items) lib.items = [];
+
+      /* 更早的版本只留了一份草稿，也搬进来，别丢 */
+      if (!lib.items.length) {
+        var legacy = [
+          { m: "read", k: STORE_READ, t: "上次的阅读" },
+          { m: "math", k: STORE, t: "上次的数学" }
+        ];
+        for (var i = 0; i < legacy.length; i++) {
+          try {
+            var r = localStorage.getItem(legacy[i].k);
+            if (!r) continue;
+            var d = JSON.parse(r);
+            if (!hasContent(d)) continue;
+            lib.items.push({
+              id: uid(), mode: legacy[i].m, title: legacy[i].t,
+              updated: Date.now(), data: d
+            });
+          } catch (e) {}
+        }
       }
       if (lib.items.length) saveLib();
-    }
+      return lib;
+    });
   }
 
   function saveLib() {
-    try {
-      localStorage.setItem(LIB_STORE, JSON.stringify(lib));
-      warnedQuota = false;
-      if (libCount) libCount.textContent = lib.items.length ? lib.items.length + " 道" : "还空着";
-    } catch (e) {
+    if (libCount) libCount.textContent = lib.items.length ? lib.items.length + " 道" : "还空着";
+    kvSet(libKey(), lib).catch(function (e) {
       if (!warnedQuota) {
         warnedQuota = true;
-        alert("浏览器本地空间满了，新的错题可能没存住。\n建议先导出 PDF，再删掉几份旧的。");
+        alert("本机存储写不进去了，新的内容可能没保存。\n建议先导出 PDF 备份。");
       }
-    }
+    });
   }
 
   function entryOf(id) {
@@ -3467,6 +3562,291 @@
     });
   }
 
+  /* ---------------- 云同步：GitHub 私有目录 ---------------- */
+
+  var SYNC_REPO = "phil0215/cuoti";
+  var TOK_KEY = "cuoti:tok:v1";
+
+  function utf8b64(str) {
+    var bytes = new TextEncoder().encode(str), s = "";
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s);
+  }
+  function b64utf8(b) {
+    var bin = atob(b), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function getTok() { try { return localStorage.getItem(TOK_KEY) || ""; } catch (e) { return ""; } }
+  function setTok(t) { try { localStorage.setItem(TOK_KEY, t); } catch (e) {} }
+
+  function ghHeaders() {
+    return {
+      "Accept": "application/vnd.github+json",
+      "Authorization": "token " + getTok(),
+      "Content-Type": "application/json"
+    };
+  }
+
+  function ghGetFile(path) {
+    return fetch("https://api.github.com/repos/" + SYNC_REPO + "/contents/" + path + "?t=" + Date.now(), {
+      headers: ghHeaders(), cache: "no-store"
+    }).then(function (r) {
+      if (r.status === 404) return null;
+      if (r.status === 401) throw new Error("token 不对或没权限");
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    });
+  }
+
+  function ghPutFile(path, text, msg) {
+    var content = utf8b64(text);
+    return ghGetFile(path).catch(function () { return null; }).then(function (ex) {
+      var body = { message: msg || ("sync " + path), content: content, branch: "main" };
+      if (ex && ex.sha) body.sha = ex.sha;
+      return fetch("https://api.github.com/repos/" + SYNC_REPO + "/contents/" + path, {
+        method: "PUT", headers: ghHeaders(), body: JSON.stringify(body)
+      });
+    }).then(function (r) {
+      if (r.status === 401 || r.status === 403) throw new Error("token 权限不够（需要 Contents 读写）");
+      if (!r.ok) return r.text().then(function (t) { throw new Error("HTTP " + r.status); });
+      return r.json();
+    });
+  }
+
+  /* 同步用的密钥只跟「账户名 + 密码」有关，换一台设备同名同密码也能解开 */
+  function syncKey(pass, name) {
+    var enc = new TextEncoder();
+    return crypto.subtle.importKey("raw", enc.encode(pass || ""), "PBKDF2", false, ["deriveKey"])
+      .then(function (k) {
+        return crypto.subtle.deriveKey(
+          { name: "PBKDF2", salt: enc.encode("cuoti-sync|" + (name || "local")), iterations: 120000, hash: "SHA-256" },
+          k, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
+        );
+      });
+  }
+
+  function syncPath(name) {
+    return "accounts/" + encodeURIComponent(name) + "/data.json";
+  }
+
+  function setSyncState(t) {
+    var el = document.getElementById("syncState");
+    if (el) el.textContent = t;
+  }
+
+  function doUpload() {
+    var acc = findAcc(CUR_ACC);
+    if (!acc) { alert("先选个账户。"); return; }
+    var pass = "";
+    if (acc.hash) {
+      pass = prompt("输入「" + CUR_ACC + "」的密码（用来加密上传的文件）");
+      if (pass === null) return;
+    }
+    setSyncState("上传中…");
+    var payload = JSON.stringify(lib);
+    syncKey(pass, CUR_ACC).then(function (key) {
+      var iv = crypto.getRandomValues(new Uint8Array(12));
+      return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(payload))
+        .then(function (buf) {
+          var doc = {
+            name: CUR_ACC, v: 1, enc: !!acc.hash,
+            iv: b64(iv), blob: b64(buf), at: new Date().toISOString()
+          };
+          return ghPutFile(syncPath(CUR_ACC), JSON.stringify(doc), "sync: " + CUR_ACC);
+        });
+    }).then(function () {
+      setSyncState("已上传 " + new Date().toTimeString().slice(0, 5));
+      toast("已上传到仓库", 1800);
+    }).catch(function (e) {
+      setSyncState("上传失败");
+      alert("上传没成功：" + (e && e.message ? e.message : e) + "\n\n检查两件事：token 有没有 Contents 读写权限；仓库是不是这个地址。");
+    });
+  }
+
+  function doDownload() {
+    var acc = findAcc(CUR_ACC);
+    if (!acc) { alert("先选个账户。"); return; }
+    setSyncState("拉取中…");
+    ghGetFile(syncPath(CUR_ACC)).then(function (f) {
+      if (!f) throw new Error("仓库里还没有「" + CUR_ACC + "」的数据");
+      var doc = JSON.parse(b64utf8(f.content.replace(/\s/g, "")));
+      var pass = "";
+      if (acc.hash) {
+        pass = prompt("输入「" + CUR_ACC + "」的密码");
+        if (pass === null) throw new Error("cancel");
+      }
+      return syncKey(pass, CUR_ACC).then(function (key) {
+        return crypto.subtle.decrypt(
+          { name: "AES-GCM", iv: unb64(doc.iv) }, key, unb64(doc.blob)
+        );
+      }).then(function (buf) {
+        return JSON.parse(new TextDecoder().decode(buf));
+      });
+    }).then(function (data) {
+      if (!data || !data.items) throw new Error("文件格式不对");
+      if (!confirm("用仓库里的覆盖这台设备上的？\n仓库里有 " + data.items.length + " 道，现在这台有 " + lib.items.length + " 道。")) {
+        setSyncState("取消了");
+        return;
+      }
+      lib = data;
+      CURID = null;
+      saveLib();
+      renderLib();
+      setSyncState("已拉取 " + new Date().toTimeString().slice(0, 5));
+      toast("已拉取", 1600);
+      goHome();
+    }).catch(function (e) {
+      if (e && e.message === "cancel") { setSyncState("取消了"); return; }
+      setSyncState("拉取失败");
+      if (e && (e.name === "OperationError" || /decrypt/i.test(String(e)))) {
+        alert("密码不对，这个文件解不开。\n\n账户名和密码都得跟当初上传时一模一样。");
+        return;
+      }
+      alert("拉取没成功：" + (e && e.message ? e.message : e));
+    });
+  }
+
+  if (document.getElementById("syncUp")) {
+    document.getElementById("syncUp").addEventListener("click", doUpload);
+  }
+  if (document.getElementById("syncDown")) {
+    document.getElementById("syncDown").addEventListener("click", doDownload);
+  }
+  (function () {
+    var t = document.getElementById("syncTok");
+    if (!t) return;
+    t.value = getTok();
+    t.addEventListener("change", function () { setTok(t.value.trim()); toast("token 已存在这台设备", 1400); });
+    if (getTok()) setSyncState("已设置");
+  })();
+
+  /* ---------------- 账户界面 ---------------- */
+
+  var accPanel = document.getElementById("accPanel");
+  var accMask = document.getElementById("accMask");
+  var accList = document.getElementById("accList");
+  var accNameEl = document.getElementById("accName");
+
+  function updateAccUI() {
+    if (accNameEl) accNameEl.textContent = CUR_ACC || "本机";
+  }
+
+  function renderAccList() {
+    if (!accList) return;
+    var h = "";
+    for (var i = 0; i < accounts.length; i++) {
+      var a = accounts[i];
+      h += '<button class="acc-item' + (a.name === CUR_ACC ? " on" : "") + '" type="button" data-acc="' + esc(a.name) + '">' +
+        '<span class="acc-nm">' + esc(a.name) + "</span>" +
+        '<span class="acc-sub">' + (a.hash ? "有密码" : "没密码") +
+        (a.name === CUR_ACC ? " · 正在用" : "") + "</span>" +
+        (a.name === CUR_ACC ? "" : '<span class="acc-go">切换</span>') +
+        "</button>";
+    }
+    accList.innerHTML = h;
+  }
+
+  function openAcc() {
+    if (!accPanel) return;
+    renderAccList();
+    updateAccUI();
+    accPanel.hidden = false;
+    if (accMask) accMask.hidden = false;
+  }
+  function closeAcc() {
+    if (accPanel) accPanel.hidden = true;
+    if (accMask) accMask.hidden = true;
+  }
+
+  /* 真正切过去（不再校验，内部用） */
+  function activate(name) {
+    var prevKey = libKey();
+    var frozen = lib;
+    return kvSet(prevKey, frozen).then(function () {
+      CUR_ACC = name;
+      try { localStorage.setItem(ACC_KEY, name); } catch (e) {}
+      lib = { items: [] };
+      CURID = null;
+      return loadLib();
+    }).then(function () {
+      updateAccUI();
+      renderAccList();
+      renderLib();
+      closeAcc();
+      closePanelSafe();
+      goHome();
+      toast("当前账户：" + name, 1600);
+    });
+  }
+
+  function switchAccount(name) {
+    var a = findAcc(name);
+    if (!a) return Promise.resolve();
+    if (!a.hash) return activate(name);
+    var p = prompt("输入「" + name + "」的密码");
+    if (p === null) return Promise.resolve();
+    return hashPass(p, a.salt).then(function (h) {
+      if (h !== a.hash) { alert("密码不对。"); return; }
+      return activate(name);
+    });
+  }
+
+  function closePanelSafe() {
+    var lp = document.getElementById("lookPanel");
+    if (lp) lp.hidden = true;
+    var sb = document.getElementById("setBtn");
+    if (sb) sb.setAttribute("aria-expanded", "false");
+  }
+
+  function createAccount(name, pass) {
+    name = (name || "").trim().slice(0, 16);
+    if (!name) { alert("先起个名字。"); return Promise.resolve(); }
+    if (findAcc(name)) { alert("已经有叫「" + name + "」的账户了。"); return Promise.resolve(); }
+    var salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+    var rec = { name: name, salt: salt, hash: "", created: Date.now() };
+    var done = function () {
+      accounts.push(rec);
+      return kvSet(ACCOUNTS_DB, accounts).then(function () {
+        return activate(name);      /* 刚建好，直接进，不用再输一遍 */
+      });
+    };
+    if (!pass) return done();
+    return hashPass(pass, salt).then(function (h) {
+      rec.hash = h;
+      return done();
+    });
+  }
+
+  if (document.getElementById("accBtn")) {
+    document.getElementById("accBtn").addEventListener("click", openAcc);
+  }
+  if (document.getElementById("accClose")) {
+    document.getElementById("accClose").addEventListener("click", closeAcc);
+  }
+  if (accMask) accMask.addEventListener("click", closeAcc);
+
+  if (accList) {
+    accList.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-acc]") : null;
+      if (!b) return;
+      var name = b.getAttribute("data-acc");
+      if (name === CUR_ACC) return;
+      switchAccount(name);
+    });
+  }
+
+  if (document.getElementById("accCreate")) {
+    document.getElementById("accCreate").addEventListener("click", function () {
+      var n = document.getElementById("accNewName");
+      var p = document.getElementById("accNewPass");
+      createAccount(n ? n.value : "", p ? p.value : "").then(function () {
+        if (n) n.value = "";
+        if (p) p.value = "";
+      });
+    });
+  }
+
   /* ---------------- 启动 ---------------- */
 
   try { if (localStorage.getItem(MODE_STORE) === "read") MODE = "read"; } catch (e) {}
@@ -3477,13 +3857,21 @@
   buildLookUI();
   applyLook();
 
-  loadLib();
-  load();
-  renderPoints();
-  renderAll();
-  renderLib();
-
-  /* 一进来永远是首页：新建走上面两张卡，写过的都进仓库 */
-  if (homeEl) homeEl.hidden = false;
-  if (titleWrap) titleWrap.hidden = true;
+  loadAccounts().then(function () {
+    updateAccUI();
+    return loadLib();
+  }).then(function () {
+    load();
+    renderPoints();
+    renderAll();
+    renderLib();
+    /* 一进来永远是首页：新建走上面两张卡，写过的都进仓库 */
+    if (homeEl) homeEl.hidden = false;
+    if (titleWrap) titleWrap.hidden = true;
+  }).catch(function () {
+    load();
+    renderAll();
+    renderLib();
+    if (homeEl) homeEl.hidden = false;
+  });
 })();
