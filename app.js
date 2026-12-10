@@ -543,6 +543,7 @@
     e.updated = Date.now();
     saveLib();
     syncUrl();
+    updateCzCount();
   }
 
   function newEntry(m, silent) {
@@ -668,6 +669,7 @@
         '</div>';
     }
     libList.innerHTML = out;
+    updateCzCount();
   }
 
   var libMask = document.getElementById("libMask");
@@ -966,15 +968,19 @@
       '<div class="c-b"><input class="input-line" list="pointList" data-text="' + cid + ':point"' +
       ' placeholder="' + esc(H.point) + '" value="' + esc(card.text.point) + '"></div></div>';
 
-    var checks = FORM.reasons.map(function (r) {
-      var on = card.reasons.indexOf(r) >= 0;
-      return '<label class="chk"><input type="checkbox" data-reason="' + cid + '" value="' + esc(r) + '"' +
-        (on ? " checked" : "") + "><span>" + esc(r) + "</span></label>";
+    var czBlock = FORM.causeGroups.map(function (g) {
+      var items = g.items.map(function (it) {
+        var val = g.g + "·" + it;
+        var on = card.reasons.indexOf(val) >= 0;
+        return '<button type="button" class="cz' + (on ? " on" : "") + '" data-cause="' + cid +
+          '" data-val="' + esc(val) + '">' + esc(it) + "</button>";
+      }).join("");
+      return '<div class="cz-g"><span class="cz-gn">' + esc(g.g) + '</span><span class="cz-list">' + items + "</span></div>";
     }).join("");
 
     var reason = '<div class="c c-reason">' +
       '<div class="c-h"><span class="t-red">' + esc(L.reason) + "</span></div>" +
-      '<div class="c-b"><div class="checks">' + checks + "</div>" +
+      '<div class="c-b"><div class="cz-wrap">' + czBlock + "</div>" +
       '<input class="input-line" data-text="' + cid + ':reasonOther" placeholder="' + esc(H.reasonOther) + '" value="' +
       esc(card.text.reasonOther) + '"></div></div>';
 
@@ -1243,10 +1249,11 @@
       return '<div class="val-box' + (cls ? " " + cls : "") + '">' + h + "</div>";
     }
 
-    var checks = FORM.reasons.map(function (r) {
-      var on = card.reasons.indexOf(r) >= 0;
-      return '<span class="ck"><i class="bx' + (on ? " on" : "") + '"></i>' + esc(r) + "</span>";
-    }).join("");
+    var picked = (card.reasons || []).map(function (v) {
+      var k = v.indexOf("\u00b7");
+      return k > 0 ? v.slice(k + 1) : v;
+    });
+    var checks = picked.length ? picked.join("\u3001") : "\u2014";
 
     var other = (card.text.reasonOther || "").trim();
 
@@ -1309,7 +1316,7 @@
 
       '<div class="c c-reason">' +
       '<div class="c-h"><span class="t-red">' + esc(L.reason) + "</span></div>" +
-      '<div class="c-b"><div class="checks">' + checks + "</div>" +
+      '<div class="c-b"><div class="checks cz-print">' + checks + "</div>" +
       (other ? '<div class="other">其他：' + esc(other) + "</div>" : "") +
       "</div></div>" +
 
@@ -2003,6 +2010,21 @@
     }
   });
 
+  pages.addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("[data-cause]") : null;
+    if (!b) return;
+    e.preventDefault();
+    var card = findCard(b.getAttribute("data-cause"));
+    if (!card) return;
+    var val = b.getAttribute("data-val");
+    var i = card.reasons.indexOf(val);
+    if (i >= 0) card.reasons.splice(i, 1);
+    else card.reasons.push(val);
+    b.classList.toggle("on", i < 0);
+    save();
+    if (czPanel && !czPanel.hidden) renderCauseStats();
+  });
+
   pages.addEventListener("change", function (e) {
     var r = e.target;
     if (!r.dataset || !r.dataset.reason) return;
@@ -2250,6 +2272,7 @@
     if (titleWrap) titleWrap.hidden = true;
     if (exportMenu) exportMenu.hidden = true;
     if (homeEl) homeEl.hidden = false;
+    updateCzCount();
     if (!silent) go("home");
     window.scrollTo(0, 0);
   }
@@ -2312,6 +2335,7 @@
     if (e.key !== "Escape") return;
     if (exportMenu) exportMenu.hidden = true;
     if (lookPanel && !lookPanel.hidden) { openPanel(false); return; }
+    if (czPanel && !czPanel.hidden) { openCz(false); return; }
     if (splitOpen) closeDesmos();
   });
 
@@ -3092,7 +3116,7 @@
       if (typeof c.text[k] === "string" && typeof t[k] === "string" && t[k]) c.text[k] = t[k];
     });
     if (Object.prototype.toString.call(obj.reasons) === "[object Array]") {
-      c.reasons = obj.reasons.filter(function (x) { return typeof x === "string"; }).slice(0, 8);
+      c.reasons = obj.reasons.filter(function (x) { return typeof x === "string"; }).slice(0, 20);
     }
     if (obj.images && typeof obj.images === "object") {
       Object.keys(c.images).forEach(function (k) {
@@ -3649,6 +3673,173 @@
         } catch (e) { alert(txt); }
       }
     });
+  }
+
+  /* ---------------- 错因库：统计 / 导出 ---------------- */
+
+  var czBtn = document.getElementById("czBtn");
+  var czPanel = document.getElementById("czPanel");
+  var czMask = document.getElementById("czMask");
+  var czBody = document.getElementById("czBody");
+  var czSum = document.getElementById("czSum");
+  var czCount = document.getElementById("czCount");
+
+  /* 老版本存的六个死因，能对上号的就并进新库 */
+  var OLD_CAUSE = {
+    "没思路": "算题·没思路",
+    "知识点不清": "算题·知识点记错/不熟",
+    "时间不够": "其他·时间不够",
+    "读题/漏信息": "读题·读题时漏信息"
+  };
+
+  function causeOf(v) {
+    if (!v) return "";
+    if (v.indexOf("·") > 0) return v;
+    return OLD_CAUSE[v] || "";
+  }
+
+  function mathEntries() {
+    return lib.items.filter(function (e) {
+      return e.mode !== "read" && e.data && e.data.cards;
+    });
+  }
+
+  function collectCauses() {
+    var counts = {}, total = 0, marked = 0, marks = 0, old = 0;
+    mathEntries().forEach(function (e) {
+      (e.data.cards || []).forEach(function (c) {
+        total++;
+        var rs = c.reasons || [];
+        if (!rs.length) return;
+        marked++;
+        rs.forEach(function (v) {
+          var k = causeOf(v);
+          if (k) { counts[k] = (counts[k] || 0) + 1; marks++; }
+          else { old++; marks++; }
+        });
+      });
+    });
+    return { counts: counts, total: total, marked: marked, marks: marks, old: old, n: mathEntries().length };
+  }
+
+  function updateCzCount() {
+    if (!czCount) return;
+    var d = collectCauses();
+    czCount.textContent = d.marks ? d.marks + " 处" : "还没记";
+  }
+
+  function renderCauseStats() {
+    var d = collectCauses();
+    if (!czPanel || czPanel.hidden) return;
+    if (czCount) czCount.textContent = d.marks ? d.marks + " 处" : "还没记";
+
+    if (czSum) {
+      czSum.innerHTML = d.marks
+        ? '<b>' + d.n + '</b> 道数学题 · <b>' + d.marked + '</b> 道标了错因 · 一共 <b>' + d.marks + '</b> 处'
+        : '还没有标过错因';
+    }
+
+    if (!d.marks) {
+      czBody.innerHTML = '<div class="cz-empty">打开一道数学题，在「死因」那一格里点几个错因，这里就会有统计。<br>' +
+        '读题 / 转图文 / 算题 / 填答案 / 其他，跟你那份「数学错因库」一个结构。</div>';
+      return;
+    }
+
+    var max = 1;
+    Object.keys(d.counts).forEach(function (k) { if (d.counts[k] > max) max = d.counts[k]; });
+
+    var html = "";
+    FORM.causeGroups.forEach(function (g) {
+      var sum = 0;
+      g.items.forEach(function (it) { sum += d.counts[g.g + "·" + it] || 0; });
+      html += '<div class="cz-group"><div class="cz-gh"><b>' + esc(g.g) + '</b><span>' + sum + " 处</span></div>";
+      g.items.forEach(function (it) {
+        var v = d.counts[g.g + "·" + it] || 0;
+        var w = Math.round((v / max) * 100);
+        html += '<div class="cz-row"><span class="cz-n" title="' + esc(it) + '">' + esc(it) + '</span>' +
+          '<span class="cz-track' + (v ? " has" : "") + '">' + (v ? '<i style="width:' + w + '%"></i>' : "") + '</span>' +
+          '<span class="cz-v">' + v + "</span></div>";
+      });
+      html += "</div>";
+    });
+    if (d.old) {
+      html += '<div class="cz-group"><div class="cz-gh"><b>旧标记</b><span>' + d.old + ' 处</span></div>' +
+        '<div class="cz-row"><span class="cz-n">老版本里选过、新库里没有对应项</span>' +
+        '<span class="cz-track"><i style="width:100%"></i></span><span class="cz-v">' + d.old + "</span></div></div>";
+    }
+    czBody.innerHTML = html;
+  }
+
+  function headTextOf(st) {
+    var t = (st && st.srcType) || "";
+    if (t === "train") return "专训题·Topic " + (st.topic || "-");
+    if (t === "freq") return "高频题";
+    if (t === "td") return "TD·单元 " + (st.unitNo || "-");
+    var b = [];
+    if (st && st.year) b.push(st.year + "年");
+    if (st && st.month) b.push(st.month + "月");
+    if (st && st.paper) b.push(st.paper);
+    return b.join(" ") || "没标来源";
+  }
+
+  function csvCell(v) {
+    var t = String(v == null ? "" : v);
+    return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  }
+
+  function exportCauseCsv() {
+    var rows = {};
+    mathEntries().forEach(function (e) {
+      var src = headTextOf(e.data);
+      if (!rows[src]) rows[src] = {};
+      (e.data.cards || []).forEach(function (c) {
+        (c.reasons || []).forEach(function (v) {
+          var k = causeOf(v);
+          var key = k || "旧标记·" + v;
+          rows[src][key] = (rows[src][key] || 0) + 1;
+        });
+      });
+    });
+
+    var flat = [];
+    FORM.causeGroups.forEach(function (g) {
+      g.items.forEach(function (it) { flat.push({ g: g.g, it: it, v: g.g + "·" + it }); });
+    });
+
+    var l1 = ["题目"], l2 = [""];
+    flat.forEach(function (f) { l1.push(f.g); l2.push(f.it); });
+
+    var lines = [l1.map(csvCell).join(","), l2.map(csvCell).join(",")];
+    Object.keys(rows).forEach(function (src) {
+      var line = [src];
+      flat.forEach(function (f) { line.push(rows[src][f.v] || 0); });
+      lines.push(line.map(csvCell).join(","));
+    });
+
+    var csv = "\ufeff" + lines.join("\r\n");
+    var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "错因库 " + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }
+
+  function openCz(on) {
+    if (!czPanel) return;
+    czPanel.hidden = !on;
+    if (czMask) czMask.hidden = !on;
+    if (on) renderCauseStats();
+  }
+
+  if (czBtn) czBtn.addEventListener("click", function () { openCz(true); });
+  if (czMask) czMask.addEventListener("click", function () { openCz(false); });
+  if (document.getElementById("czClose")) {
+    document.getElementById("czClose").addEventListener("click", function () { openCz(false); });
+  }
+  if (document.getElementById("czCsv")) {
+    document.getElementById("czCsv").addEventListener("click", exportCauseCsv);
   }
 
   /* ---------------- 云同步：GitHub 私有目录 ---------------- */
