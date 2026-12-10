@@ -19,7 +19,7 @@
   var ROOT = rootPath().replace(/\/$/, "");
   window.__ROOT = ROOT;
 
-  var BUILD = "20261211u";
+  var BUILD = "20261211w";
   window.__BUILD = BUILD;
 
   try {
@@ -46,8 +46,8 @@
   } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="styles.css?v=20261211u">
-<link rel="stylesheet" href="print.css?v=20261211u">
+<link rel="stylesheet" href="styles.css?v=20261211w">
+<link rel="stylesheet" href="print.css?v=20261211w">
 </head>
 <body>
 
@@ -111,6 +111,18 @@
         <span class="libbar-d">已经写过的错题都在这</span>
       </span>
       <span class="libbar-c" id="libCount">还空着</span>
+      <span class="libbar-go" aria-hidden="true">→</span>
+    </button>
+
+    <button class="libbar czbar" id="czBtn" type="button">
+      <span class="libbar-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M5 19V9M12 19V5M19 19v-7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </span>
+      <span class="libbar-body">
+        <span class="libbar-t">错因库</span>
+        <span class="libbar-d">读题 · 转图文 · 算题 · 填答案 · 其他</span>
+      </span>
+      <span class="libbar-c" id="czCount">还没记</span>
       <span class="libbar-go" aria-hidden="true">→</span>
     </button>
 
@@ -182,6 +194,20 @@
     <button class="lib-x" id="libClose" type="button" aria-label="关闭">×</button>
   </div>
   <div class="lib-list" id="libList"></div>
+</div>
+
+<div class="lib-mask" id="czMask" hidden></div>
+
+<div class="panel panel-wide cz-panel" id="czPanel" hidden>
+  <div class="lib-head">
+    <h3>错因库</h3>
+    <button class="lib-x" id="czClose" type="button" aria-label="关闭">×</button>
+  </div>
+  <div class="cz-sum" id="czSum"></div>
+  <div class="cz-body" id="czBody"></div>
+  <div class="cz-foot">
+    <button class="p-btn" id="czCsv" type="button">导出表格（对齐你的 xlsx）</button>
+  </div>
 </div>
 
 <div class="panel" id="lookPanel" hidden>
@@ -350,7 +376,7 @@
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="config.js?v=20261211u"></script>
-<script src="app.js?v=20261211u"></script>
+<script src="config.js?v=20261211w"></script>
+<script src="app.js?v=20261211w"></script>
 </body>
 </html>
