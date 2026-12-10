@@ -20,7 +20,7 @@
     }
   } catch (e) {}
 
-  var BUILD = "20261211g";
+  var BUILD = "20261211h";
   try {
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.json(); })
@@ -36,8 +36,8 @@
   } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="styles.css?v=20261211g">
-<link rel="stylesheet" href="print.css?v=20261211g">
+<link rel="stylesheet" href="styles.css?v=20261211h">
+<link rel="stylesheet" href="print.css?v=20261211h">
 </head>
 <body>
 
@@ -166,6 +166,14 @@
       <em>也可以直接 Ctrl+V 粘贴截图</em>
     </div>
     <input type="file" id="importFile" accept="image/*,application/pdf" multiple hidden>
+    <div class="imp-range">
+      <span>PDF 只导第</span>
+      <input type="number" id="impFrom" value="1" min="1" inputmode="numeric" aria-label="起始页">
+      <span>页 到第</span>
+      <input type="number" id="impTo" value="8" min="1" inputmode="numeric" aria-label="结束页">
+      <span>页</span>
+    </div>
+    <div class="p-tip">大文件按页读，不会整份塞进内存；页数多的时候先导你最想看的那几页。</div>
   </div>
 
   <div class="p-sec">
@@ -249,7 +257,7 @@
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="config.js?v=20261211g"></script>
-<script src="app.js?v=20261211g"></script>
+<script src="config.js?v=20261211h"></script>
+<script src="app.js?v=20261211h"></script>
 </body>
 </html>
