@@ -1439,3 +1439,89 @@ body.mode-read .p-desmos{display:none}
 
 /* 贴好图之后不要再留一大块空白 */
 .slot.has{min-height:0}
+
+/* ---------------- 仓库 ---------------- */
+
+.libbar{
+  width:100%; margin-top:14px;
+  display:flex; align-items:center; gap:12px;
+  padding:14px 16px;
+  border:1px solid rgba(150,130,100,.22);
+  border-radius:16px;
+  background:rgba(255,255,255,.6);
+  color:var(--ui-fg);
+  font:inherit; text-align:left; cursor:pointer;
+  transition:background .18s, border-color .18s, transform .18s;
+}
+.libbar:hover{background:rgba(255,255,255,.85); border-color:rgba(150,130,100,.34)}
+.libbar:active{transform:scale(.995)}
+.libbar-ico{flex:0 0 auto; width:34px; height:34px; display:grid; place-items:center; border-radius:10px; background:rgba(196,164,120,.16); color:#9b7d4e}
+.libbar-ico svg{width:20px; height:20px}
+.libbar-body{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:3px}
+.libbar-t{font-size:15px; font-weight:650; letter-spacing:.01em}
+.libbar-d{font-size:12px; color:var(--ui-dim,#8a8378)}
+.libbar-c{flex:0 0 auto; font-size:12px; color:var(--ui-dim,#8a8378); padding:3px 9px; border-radius:999px; background:rgba(150,130,100,.09)}
+.libbar-go{flex:0 0 auto; font-size:15px; color:var(--ui-dim,#8a8378)}
+
+.titlewrap{
+  position:fixed; left:196px; top:16px; z-index:68;
+  max-width:min(40vw,340px);
+}
+.title-input{
+  width:min(40vw,340px); height:38px;
+  padding:0 13px;
+  border:1px solid rgba(128,128,128,.22);
+  border-radius:12px;
+  background:rgba(255,255,255,.72);
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+  color:var(--ui-fg);
+  font:inherit; font-size:14px; font-weight:600;
+  text-overflow:ellipsis;
+}
+.title-input::placeholder{color:rgba(128,128,128,.5); font-weight:500}
+.title-input:focus{outline:none; border-color:rgba(120,150,210,.55); background:#fff}
+
+.lib-mask{
+  position:fixed; inset:0; z-index:140;
+  background:rgba(40,33,22,.22);
+  -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px);
+}
+.lib-panel{
+  padding:18px 18px 14px; z-index:150;
+  left:50%; top:50%; transform:translate(-50%,-50%);
+  width:min(560px, calc(100vw - 36px));
+  max-height:min(78vh, 720px);
+}
+.lib-head{display:flex; align-items:center; gap:12px; margin-bottom:14px}
+.lib-head h3{margin:0; font-size:16px; font-weight:650}
+.lib-tabs{display:flex; gap:4px; padding:3px; border-radius:10px; background:rgba(150,130,100,.1)}
+.lib-tab{
+  border:0; background:transparent; color:var(--ui-dim,#8a8378);
+  font:inherit; font-size:13px; padding:5px 14px; border-radius:8px; cursor:pointer;
+}
+.lib-tab.on{background:#fff; color:var(--ui-fg); font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.lib-x{margin-left:auto; border:0; background:transparent; font-size:20px; line-height:1; color:var(--ui-dim,#8a8378); cursor:pointer; padding:2px 6px}
+.lib-list{display:flex; flex-direction:column; gap:8px; max-height:min(62vh,520px); overflow:auto}
+.lib-item{
+  display:flex; flex-direction:column; gap:4px;
+  padding:12px 14px; text-align:left;
+  border:1px solid rgba(150,130,100,.2); border-radius:12px;
+  background:#fff; color:var(--ui-fg); font:inherit; cursor:pointer;
+}
+.lib-item:hover{border-color:rgba(150,130,100,.4); background:#fffdf8}
+.lib-nm{font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.lib-sub{font-size:12px; color:var(--ui-dim,#8a8378)}
+.lib-row{position:relative}
+.lib-row .lib-item{width:100%; padding-right:42px}
+.lib-del{
+  position:absolute; right:2px; top:0; width:36px; height:100%;
+  border:0; background:transparent; color:rgba(150,130,100,.5);
+  font-size:17px; line-height:1; cursor:pointer; border-radius:10px;
+}
+.lib-del:hover{color:#c0504d; background:rgba(192,80,77,.07)}
+.lib-empty{margin:0; padding:26px 4px; text-align:center; font-size:13px; line-height:1.7; color:var(--ui-dim,#8a8378)}
+
+@media (max-width:640px){
+  .titlewrap{left:188px; max-width:calc(100vw - 200px)}
+  .title-input{width:calc(100vw - 200px)}
+}
