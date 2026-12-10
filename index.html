@@ -20,7 +20,7 @@
     }
   } catch (e) {}
 
-  var BUILD = "20261211j";
+  var BUILD = "20261211k";
   try {
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.json(); })
@@ -36,8 +36,8 @@
   } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="styles.css?v=20261211j">
-<link rel="stylesheet" href="print.css?v=20261211j">
+<link rel="stylesheet" href="styles.css?v=20261211k">
+<link rel="stylesheet" href="print.css?v=20261211k">
 </head>
 <body>
 
@@ -92,6 +92,18 @@
 
     </div>
 
+    <button class="libbar" id="libBtn" type="button">
+      <span class="libbar-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 7.5C4 6.1 5.1 5 6.5 5H19v14H6.5C5.1 19 4 17.9 4 16.5v-9z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 16.2c0-1.2 1-2.2 2.2-2.2H19" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </span>
+      <span class="libbar-body">
+        <span class="libbar-t">仓库</span>
+        <span class="libbar-d">已经写过的错题都在这</span>
+      </span>
+      <span class="libbar-c" id="libCount">还空着</span>
+      <span class="libbar-go" aria-hidden="true">→</span>
+    </button>
+
     <p class="home-note">不用登录 · 数据只在这台设备的浏览器里</p>
   </div>
 </div>
@@ -102,11 +114,29 @@
   <i>‹</i>首页
 </button>
 
+<div class="titlewrap" id="titleWrap" hidden>
+  <input class="title-input" id="titleInput" type="text" maxlength="40" placeholder="未命名" aria-label="这份错题的名字">
+</div>
+
 <button class="setbtn" id="setBtn" type="button" aria-expanded="false" aria-controls="lookPanel">
   <span class="setbtn-dot"><i></i><i></i><i></i></span>
   <span class="setbtn-t">功能</span>
 </button>
 
+
+<div class="lib-mask" id="libMask" hidden></div>
+
+<div class="panel panel-wide lib-panel" id="libPanel" hidden>
+  <div class="lib-head">
+    <h3>仓库</h3>
+    <div class="lib-tabs" role="tablist">
+      <button class="lib-tab on" data-lib="read" type="button" role="tab">阅读</button>
+      <button class="lib-tab" data-lib="math" type="button" role="tab">数学</button>
+    </div>
+    <button class="lib-x" id="libClose" type="button" aria-label="关闭">×</button>
+  </div>
+  <div class="lib-list" id="libList"></div>
+</div>
 
 <div class="panel" id="lookPanel" hidden>
   <div class="p-head">
@@ -257,7 +287,7 @@
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="config.js?v=20261211j"></script>
-<script src="app.js?v=20261211j"></script>
+<script src="config.js?v=20261211k"></script>
+<script src="app.js?v=20261211k"></script>
 </body>
 </html>
