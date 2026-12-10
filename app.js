@@ -418,8 +418,7 @@
     }).then(function () {
       var last = null;
       try { last = localStorage.getItem(ACC_KEY); } catch (e) {}
-      CUR_ACC = (findAcc(last) || accounts[0]).name;
-      try { localStorage.setItem(ACC_KEY, CUR_ACC); } catch (e) {}
+      CUR_ACC = findAcc(last) ? last : null;
     });
   }
 
@@ -3702,6 +3701,252 @@
     });
   }
 
+  /* ---------------- 登录 / 注册 ---------------- */
+
+  var gateEl = document.getElementById("gate");
+  var gForm = document.getElementById("gateForm");
+  var gName = document.getElementById("gName");
+  var gEmail = document.getElementById("gEmail");
+  var gPass = document.getElementById("gPass");
+  var gGo = document.getElementById("gGo");
+  var gMsg = document.getElementById("gMsg");
+  var gTok = document.getElementById("gTok");
+  var SESSION_KEY = "cuoti:session:v1";
+  var gateMode = "in";
+  var gateBusy = false;
+
+  function sessionGet() {
+    try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch (e) { return null; }
+  }
+  function sessionSet(name) {
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify({ name: name, at: Date.now() })); } catch (e) {}
+  }
+  function sessionClear() {
+    try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+  }
+
+  function showGate(on) {
+    if (on) document.body.classList.add("gated");
+    else document.body.classList.remove("gated");
+    if (gateEl) gateEl.hidden = !on;
+    if (on && gMsg) { gMsg.textContent = ""; gMsg.classList.remove("ok"); }
+  }
+
+  function setMsg(t, ok) {
+    if (!gMsg) return;
+    gMsg.textContent = t || "";
+    gMsg.classList.toggle("ok", !!ok);
+  }
+
+  function authPath(name) { return "accounts/" + encodeURIComponent(name) + "/auth.json"; }
+
+  /* 读：有 token 走 API（实时）；没 token 先走 jsDelivr（国内能开、不限流），
+     拿不到再退回 API 匿名（可能撞 60 次/小时的限流） */
+  function readAnyJson(path) {
+    var viaApi = function () {
+      return ghGetFile(path).then(function (f) {
+        if (!f) return null;
+        return JSON.parse(b64utf8(f.content.replace(/\s/g, "")));
+      }).catch(function () { return null; });
+    };
+    if (getTok()) return viaApi();
+    var cdn = "https://cdn.jsdelivr.net/gh/" + SYNC_REPO + "@main/" + path;
+    return fetch(cdn, { cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) throw new Error("cdn");
+        return r.json();
+      })
+      .catch(viaApi);
+  }
+
+  function readRemoteAcc(name) {
+    return readAnyJson(authPath(name));
+  }
+
+  function addLocalAcc(rec) {
+    if (findAcc(rec.name)) return Promise.resolve(findAcc(rec.name));
+    accounts.push(rec);
+    return kvSet(ACCOUNTS_DB, accounts).then(function () { return rec; });
+  }
+
+  /* 进到应用里：选账户、读数据、按地址渲染 */
+  function enterApp(name) {
+    CUR_ACC = name;
+    try { localStorage.setItem(ACC_KEY, name); } catch (e) {}
+    sessionSet(name);
+    updateAccUI();
+    return loadLib().then(function () {
+      load();
+      renderPoints();
+      renderAll();
+      renderLib();
+      showGate(false);
+      applyRoute(routeNow());
+      maybeMigrate();
+    });
+  }
+
+  /* 没登录时代的旧数据，登进来后问一句要不要搬过来 */
+  function maybeMigrate() {
+    if (!CUR_ACC || CUR_ACC === "本机") return;
+    if (lib.items && lib.items.length) return;
+    kvGet("lib:本机").then(function (old) {
+      if (!old || !old.items || !old.items.length) return;
+      if (!confirm("这台设备上还有一份没登录时写的错题（" + old.items.length + " 道）。\n\n搬到「" + CUR_ACC + "」里吗？")) return;
+      lib = old;
+      saveLib();
+      renderLib();
+      applyRoute(routeNow());
+    }).catch(function () {});
+  }
+
+  async function afterLogin(rec) {
+    var days = Math.floor((Date.now() - (rec.lastLogin || rec.created || Date.now())) / 86400000);
+    rec.lastLogin = Date.now();
+    if (rec.email === undefined) rec.email = "";
+
+    var local = findAcc(rec.name);
+    if (local) {
+      local.lastLogin = rec.lastLogin;
+      if (rec.email) local.email = rec.email;
+      await kvSet(ACCOUNTS_DB, accounts);
+    } else {
+      await addLocalAcc(rec);
+    }
+
+    /* 有 token 就顺手把登录时间写回仓库，失败不管 */
+    if (getTok()) {
+      ghPutFile(authPath(rec.name), JSON.stringify(rec), "login: " + rec.name).catch(function () {});
+    }
+
+    await enterApp(rec.name);
+
+    if (days > 40) setTimeout(function () { askPurge(rec, days); }, 600);
+    else if (days > 30) setTimeout(function () {
+      toast("这个账户已经 " + days + " 天没登录了，" + (40 - days) + " 天内再不用就会被注销", 6000);
+    }, 700);
+  }
+
+  function askPurge(rec, days) {
+    if (!confirm("「" + rec.name + "」已经 " + days + " 天没登录了，按规则要注销。\n\n" +
+      "点确定就清空这个账户在这台设备上的错题（可以先导出 PDF 备份）。")) return;
+    lib = { items: [] };
+    kvSet(libKey(), lib).then(function () {
+      toast("已注销，重新注册就能继续用", 4000);
+      sessionClear();
+      CUR_ACC = null;
+      renderLib();
+      showGate(true);
+    });
+  }
+
+  async function doLogin(name, pass) {
+    var rec = findAcc(name) || await readRemoteAcc(name);
+    if (!rec) throw new Error("这台设备和仓库里都没有叫「" + name + "」的账户。");
+    if (!rec.hash) throw new Error("这个账户没设密码，换个名字。");
+    var h = await hashPass(pass, rec.salt);
+    if (h !== rec.hash) throw new Error("密码不对。");
+    await afterLogin(rec);
+  }
+
+  async function doRegister(name, email, pass) {
+    if (!/^[^\s@]{1,16}$/.test(name)) throw new Error("用户名 1–16 个字，别带空格和 @。");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("邮箱格式看着不对。");
+    if (pass.length < 6) throw new Error("密码至少 6 位。");
+    if (findAcc(name)) throw new Error("这台设备上已经有「" + name + "」了，直接登录。");
+
+    var exist = await readRemoteAcc(name);
+    if (exist) throw new Error("「" + name + "」已经被注册过了，换一个。");
+    if (!getTok()) throw new Error("注册要往仓库里写一个文件，先点下面那行把 token 填上。");
+
+    var salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+    var hash = await hashPass(pass, salt);
+    var rec = { name: name, email: email, salt: salt, hash: hash, created: Date.now(), lastLogin: Date.now() };
+
+    try {
+      await ghPutFile(authPath(name), JSON.stringify(rec), "signup: " + name);
+    } catch (e) {
+      throw new Error("写不进仓库：" + (e && e.message ? e.message : e) + "。token 要有 Contents 读写权限。");
+    }
+    await addLocalAcc(rec);
+    await afterLogin(rec);
+  }
+
+  function gateSubmit() {
+    if (gateBusy) return;
+    var name = (gName.value || "").trim();
+    var email = (gEmail.value || "").trim();
+    var pass = gPass.value || "";
+    if (!name) { setMsg("用户名还没填。"); gName.focus(); return; }
+    if (!pass) { setMsg("密码还没填。"); gPass.focus(); return; }
+
+    gateBusy = true;
+    gGo.disabled = true;
+    setMsg(gateMode === "up" ? "正在建账户…" : "正在登录…", true);
+
+    var task;
+    try {
+      task = gateMode === "up" ? doRegister(name, email, pass) : doLogin(name, pass);
+    } catch (e) {
+      gateBusy = false; gGo.disabled = false;
+      setMsg(e.message || String(e));
+      return;
+    }
+
+    Promise.resolve(task).then(function () {
+      gateBusy = false;
+      gGo.disabled = false;
+      if (gPass) gPass.value = "";
+      setMsg("");
+    }).catch(function (e) {
+      gateBusy = false;
+      gGo.disabled = false;
+      setMsg(e && e.message ? e.message : String(e));
+    });
+  }
+
+  if (gForm) {
+    gForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      gateSubmit();
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".gate-tab"), function (b) {
+    b.addEventListener("click", function () {
+      gateMode = b.getAttribute("data-gate");
+      Array.prototype.forEach.call(document.querySelectorAll(".gate-tab"), function (x) {
+        x.classList.toggle("on", x === b);
+      });
+      if (gForm) gForm.classList.toggle("g-upmode", gateMode === "up");
+      if (gGo) gGo.textContent = gateMode === "up" ? "注册" : "登录";
+      if (gPass) gPass.autocomplete = gateMode === "up" ? "new-password" : "current-password";
+      setMsg("");
+    });
+  });
+
+  var gTokBtn = document.getElementById("gTokBtn");
+  if (gTokBtn && gTok) {
+    gTok.value = getTok();
+    gTokBtn.addEventListener("click", function () { gTok.hidden = !gTok.hidden; if (!gTok.hidden) gTok.focus(); });
+    gTok.addEventListener("change", function () {
+      setTok(gTok.value.trim());
+      setMsg(gTok.value.trim() ? "token 记住了，只存在这台设备。" : "token 清掉了。", true);
+    });
+  }
+
+  /* 退出登录：设置面板里那个按钮 */
+  function logout() {
+    if (!confirm("退出「" + (CUR_ACC || "") + "」？本机数据都留着，下次登录还在。")) return;
+    persist();
+    sessionClear();
+    CUR_ACC = null;
+    try { localStorage.removeItem(ACC_KEY); } catch (e) {}
+    showGate(true);
+    if (gName) gName.value = "";
+    if (gPass) gPass.value = "";
+  }
+
   /* ---------------- 错因库：统计 / 导出 ---------------- */
 
   var czBtn = document.getElementById("czBtn");
@@ -4044,11 +4289,13 @@
   function setTok(t) { try { localStorage.setItem(TOK_KEY, t); } catch (e) {} }
 
   function ghHeaders() {
-    return {
+    var h = {
       "Accept": "application/vnd.github+json",
-      "Authorization": "token " + getTok(),
       "Content-Type": "application/json"
     };
+    var t = getTok();
+    if (t) h["Authorization"] = "token " + t;
+    return h;
   }
 
   function ghGetFile(path) {
@@ -4131,9 +4378,8 @@
     var acc = findAcc(CUR_ACC);
     if (!acc) { alert("先选个账户。"); return; }
     setSyncState("拉取中…");
-    ghGetFile(syncPath(CUR_ACC)).then(function (f) {
-      if (!f) throw new Error("仓库里还没有「" + CUR_ACC + "」的数据");
-      var doc = JSON.parse(b64utf8(f.content.replace(/\s/g, "")));
+    readAnyJson(syncPath(CUR_ACC)).then(function (doc) {
+      if (!doc) throw new Error("仓库里还没有「" + CUR_ACC + "」的数据");
       var pass = "";
       if (acc.hash) {
         pass = prompt("输入「" + CUR_ACC + "」的密码");
@@ -4330,6 +4576,10 @@
     bar.querySelector("#updX").addEventListener("click", function () { bar.remove(); });
   };
 
+  if (document.getElementById("logoutBtn")) {
+    document.getElementById("logoutBtn").addEventListener("click", logout);
+  }
+
   /* ---------------- 启动 ---------------- */
 
   try { if (localStorage.getItem(MODE_STORE) === "read") MODE = "read"; } catch (e) {}
@@ -4340,20 +4590,15 @@
   buildLookUI();
   applyLook();
 
+  var sess = sessionGet();
   loadAccounts().then(function () {
     updateAccUI();
-    return loadLib();
-  }).then(function () {
-    load();
-    renderPoints();
-    renderAll();
-    renderLib();
-    /* 地址栏说了算：/math /reading 直接进对应界面，/home 或根路径是首页 */
-    applyRoute(routeNow());
+    if (!sess || !findAcc(sess.name)) {
+      showGate(true);
+      return null;
+    }
+    return enterApp(sess.name);
   }).catch(function () {
-    load();
-    renderAll();
-    renderLib();
-    applyRoute(routeNow());
+    showGate(true);
   });
 })();
