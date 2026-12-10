@@ -74,6 +74,7 @@
       reasons: [],
       solMode: "text",
       sol2Mode: "text",
+      ink: { p1: "", p2: "" },
       text: { point: "", solution: "", solution2: "", improve: "", answer: "", wrong: "", reasonOther: "" }
     };
   }
@@ -799,21 +800,28 @@
       '<button type="button" data-solmode="image"' + (m2 === "image" ? ' class="on"' : "") + ">" + esc(FORM.solutionModes.image) + "</button>" +
       "</span>";
 
+    var pen1 = '<button class="ink-btn" type="button" data-ink-pen="1" aria-pressed="false" title="在这块上手写">\u270e</button>' +
+      '<button class="ink-btn ink-clear" type="button" data-ink-clear="1" title="擦掉笔迹" hidden>\u232b</button>';
+    var pen2 = '<button class="ink-btn" type="button" data-ink-pen="2" aria-pressed="false" title="在这块上手写">\u270e</button>' +
+      '<button class="ink-btn ink-clear" type="button" data-ink-clear="2" title="擦掉笔迹" hidden>\u232b</button>';
+
     var sol = '<div class="c c-sol sol-split" data-sol="' + cid + '">' +
       '<div class="c-h"><span class="t-green">' + esc(L.solution) + "</span>" +
-      ' <i class="t-note">两边都能打字或贴图</i></div>' +
+      ' <i class="t-note">打字、贴图，也可以拿笔直接写</i></div>' +
       '<div class="c-b sol-duo">' +
       '<div class="sol-pane mode-' + m1 + '" data-pane="1">' +
-      '<div class="pane-seg">' + seg1 + "</div>" +
+      '<div class="pane-seg">' + seg1 + pen1 + "</div>" +
       '<div class="pane-body">' +
       '<div class="pane-text">' + mfHTML(card, "solution", H.solution, "mf-fill") + "</div>" +
       '<div class="pane-image">' + slotHTML(card, "solution", H.blank) + "</div>" +
+      '<canvas class="ink-layer" data-ink="' + cid + ':p1"></canvas>' +
       "</div></div>" +
       '<div class="sol-pane mode-' + m2 + '" data-pane="2">' +
-      '<div class="pane-seg">' + seg2 + "</div>" +
+      '<div class="pane-seg">' + seg2 + pen2 + "</div>" +
       '<div class="pane-body">' +
       '<div class="pane-text">' + mfHTML(card, "solution2", H.solution, "mf-fill") + "</div>" +
       '<div class="pane-image">' + slotHTML(card, "solution2", H.blank) + "</div>" +
+      '<canvas class="ink-layer" data-ink="' + cid + ':p2"></canvas>' +
       "</div></div>" +
       "</div></div>";
 
@@ -885,6 +893,121 @@
       "</div></section>";
   }
 
+  /* ---------------- 解法手写 ---------------- */
+
+  function inkPaint(cv, src) {
+    if (!src) { var c0 = cv.getContext("2d"); c0.clearRect(0, 0, cv.width, cv.height); return; }
+    var img = new Image();
+    img.onload = function () {
+      var ctx = cv.getContext("2d");
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    };
+    img.src = src;
+  }
+
+  function inkResize(cv, src) {
+    var host = cv.parentElement;
+    if (!host) return;
+    var w = host.clientWidth, h = host.clientHeight;
+    if (w < 2 || h < 2) return;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var nw = Math.max(1, Math.round(w * dpr));
+    var nh = Math.max(1, Math.round(h * dpr));
+    if (cv.width === nw && cv.height === nh) return;
+    cv.width = nw; cv.height = nh;
+    inkPaint(cv, src);
+  }
+
+  function initInk() {
+    var list = pages.querySelectorAll("canvas.ink-layer");
+    Array.prototype.forEach.call(list, function (cv) {
+      var key = cv.getAttribute("data-ink") || "";
+      var i = key.lastIndexOf(":");
+      var card = findCard(key.slice(0, i));
+      var which = key.slice(i + 1);
+      if (!card) return;
+      card.ink = card.ink || {};
+
+      inkResize(cv, card.ink[which]);
+
+      if (cv._inkBound) return;
+      cv._inkBound = true;
+
+      var drawing = false, last = null;
+
+      function pos(ev) {
+        var r = cv.getBoundingClientRect();
+        return {
+          x: (ev.clientX - r.left) * (cv.width / Math.max(1, r.width)),
+          y: (ev.clientY - r.top) * (cv.height / Math.max(1, r.height))
+        };
+      }
+
+      cv.addEventListener("pointerdown", function (ev) {
+        var pane = cv.closest(".sol-pane");
+        if (!pane || !pane.classList.contains("inking")) return;
+        ev.preventDefault();
+        /* 文字写多了这一格会变高，开画前先对齐尺寸，别让笔迹错位 */
+        inkResize(cv, card.ink[which]);
+        try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
+        drawing = true;
+        var p = pos(ev);
+        last = p;
+        var ctx = cv.getContext("2d");
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.strokeStyle = "#1f2a44";
+        ctx.fillStyle = "#1f2a44";
+        ctx.lineWidth = Math.max(2.2, cv.width * 0.0032);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, ctx.lineWidth / 2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      cv.addEventListener("pointermove", function (ev) {
+        if (!drawing) return;
+        ev.preventDefault();
+        var p = pos(ev);
+        var ctx = cv.getContext("2d");
+        ctx.beginPath();
+        ctx.moveTo(last.x, last.y);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        last = p;
+      });
+
+      function finish() {
+        if (!drawing) return;
+        drawing = false;
+        card.ink[which] = cv.toDataURL("image/png");
+        card.inkAspect = card.inkAspect || {};
+        var host = cv.parentElement;
+        if (host && host.clientHeight > 4) {
+          card.inkAspect[which] = +(host.clientWidth / host.clientHeight).toFixed(3);
+        }
+        save();
+      }
+      cv.addEventListener("pointerup", finish);
+      cv.addEventListener("pointercancel", finish);
+      cv.addEventListener("pointerleave", finish);
+
+      cv.addEventListener("dblclick", function (ev) { ev.preventDefault(); });
+    });
+  }
+
+  var inkRz;
+  window.addEventListener("resize", function () {
+    clearTimeout(inkRz);
+    inkRz = setTimeout(function () {
+      Array.prototype.forEach.call(pages.querySelectorAll("canvas.ink-layer"), function (cv) {
+        var key = cv.getAttribute("data-ink") || "";
+        var i = key.lastIndexOf(":");
+        var card = findCard(key.slice(0, i));
+        if (card) inkResize(cv, (card.ink || {})[key.slice(i + 1)]);
+      });
+    }, 220);
+  });
+
   function renderAll() {
     pages.innerHTML = state.cards.map(function (c, i) {
       return MODE === "read" ? sheetHTMLRead(c, i) : sheetHTML(c, i);
@@ -892,6 +1015,7 @@
     state.cards.forEach(function (c) {
       imgKeys().forEach(function (k) { renderThumbs(c.id + ":" + k); });
     });
+    initInk();
   }
 
   function syncDoc() {
@@ -938,20 +1062,26 @@
     var other = (card.text.reasonOther || "").trim();
 
     /* 解法两栏，各自可能是文字或图片 */
-    function solCell(txtKey, imgKey) {
+    function solCell(txtKey, imgKey, inkUrl, ratio) {
       var hasI = (card.images[imgKey] || []).length > 0;
       var hasT = plainOf(card.text[txtKey] || "").trim().length > 0;
-      if (!hasI && !hasT) return "";
+      if (!hasI && !hasT && !inkUrl) return '<div class="sol-cell"><div class="val-box empty">\u2014</div></div>';
       var parts = [];
       if (hasT) parts.push(box(card.text[txtKey], "fill"));
       if (hasI) parts.push(imgs(card.images[imgKey]));
-      return '<div class="sol-cell">' +
-        (parts.length > 1 ? '<div class="sol-stack">' + parts.join("") + "</div>" : parts[0]) +
+      var inner = parts.length > 1
+        ? '<div class="sol-stack">' + parts.join("") + "</div>"
+        : (parts[0] || '<div class="val-box empty">\u2014</div>');
+      if (!inkUrl) return '<div class="sol-cell">' + inner + "</div>";
+      return '<div class="sol-cell ink-host">' + inner +
+        '<img class="ink-img" src="' + inkUrl + '" alt="">' +
         "</div>";
     }
 
-    var cellA = solCell("solution", "solution");
-    var cellB = solCell("solution2", "solution2");
+    var ink = card.ink || {};
+    var inkAr = card.inkAspect || {};
+    var cellA = solCell("solution", "solution", ink.p1 || "", inkAr.p1);
+    var cellB = solCell("solution2", "solution2", ink.p2 || "", inkAr.p2);
     var solBody;
     if (cellA || cellB) {
       solBody = '<div class="sol-duo-print">' + cellA + cellB + "</div>";
@@ -1447,6 +1577,44 @@
         });
       }
       save();
+      return;
+    }
+
+    var pen = e.target.closest("[data-ink-pen]");
+    if (pen) {
+      var paneEl = pen.closest(".sol-pane");
+      if (paneEl) {
+        var on = !paneEl.classList.contains("inking");
+        paneEl.classList.toggle("inking", on);
+        pen.setAttribute("aria-pressed", on ? "true" : "false");
+        pen.classList.toggle("on", on);
+        var clr = paneEl.querySelector("[data-ink-clear]");
+        if (clr) clr.hidden = !on;
+        if (on) {
+          var inp = paneEl.querySelector(".mf");
+          if (inp) inp.blur();
+        }
+      }
+      return;
+    }
+
+    var inkClr = e.target.closest("[data-ink-clear]");
+    if (inkClr) {
+      var paneC = inkClr.closest(".sol-pane");
+      var cvC = paneC ? paneC.querySelector("canvas.ink-layer") : null;
+      if (cvC) {
+        var keyC = cvC.getAttribute("data-ink");
+        var iC = keyC.lastIndexOf(":");
+        var cardC = findCard(keyC.slice(0, iC));
+        var whichC = keyC.slice(iC + 1);
+        var ctxC = cvC.getContext("2d");
+        ctxC.clearRect(0, 0, cvC.width, cvC.height);
+        if (cardC) {
+          cardC.ink = cardC.ink || {};
+          cardC.ink[whichC] = "";
+          save();
+        }
+      }
       return;
     }
 
