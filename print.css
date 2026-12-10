@@ -461,4 +461,4 @@
   object-fit:fill; pointer-events:none;
 }
 .doc .sol-cell.ink-host{position:relative; min-height:43mm; min-width:0; justify-content:flex-start}
-.doc .sol-cell.ink-host .val-box{flex:0 0 auto; width:100%; box-sizing:border-box; overflow:hidden}
+.doc .sol-cell.ink-host .val-box{flex:0 0 auto; align-self:stretch; width:auto; box-sizing:border-box; overflow:hidden}
