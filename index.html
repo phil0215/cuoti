@@ -20,7 +20,7 @@
     }
   } catch (e) {}
 
-  var BUILD = "20261211e";
+  var BUILD = "20261211f";
   try {
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.json(); })
@@ -36,8 +36,8 @@
   } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="styles.css?v=20261211e">
-<link rel="stylesheet" href="print.css?v=20261211e">
+<link rel="stylesheet" href="styles.css?v=20261211f">
+<link rel="stylesheet" href="print.css?v=20261211f">
 </head>
 <body>
 
@@ -152,6 +152,36 @@
   </div>
 </div>
 
+
+<div class="panel panel-wide" id="importPanel" hidden>
+  <div class="p-head">
+    <b>导入错题</b>
+    <button class="p-x" id="importClose" type="button" aria-label="关闭">✕</button>
+  </div>
+
+  <div class="p-sec">
+    <div class="drop" id="importDrop" tabindex="0" role="button" aria-label="选择错题截图">
+      <b>拖图片进来，或者点这里选图</b>
+      <span>一张图 = 一页 · 自动裁掉白边 · 自动放进「草稿」和「空题」</span>
+      <em>也可以直接 Ctrl+V 粘贴截图</em>
+    </div>
+    <input type="file" id="importFile" accept="image/*" multiple hidden>
+  </div>
+
+  <div class="p-sec">
+    <div class="p-label">或者把题目文字粘进来</div>
+    <textarea class="imp-ta" id="importText" rows="4" placeholder="A) … B) … C) … D) …&#10;Answer: B&#10;也可以粘导入码 {…}"></textarea>
+    <div class="imp-row">
+      <button class="p-btn" id="importParse" type="button">拆开填进去</button>
+    </div>
+    <div class="p-tip">认出 Answer 就按它把选项分到「正确选项 / 错误选项」；没认出就四个都放「错误选项」，答案你自己点。</div>
+  </div>
+
+  <div class="p-sec p-last p-note-sec">
+    <div class="p-note">导入后就是普通卡片，每一格都能改。图片只留在你这台设备上，不上传服务器。</div>
+  </div>
+</div>
+
 <div class="resume" id="resumeBar" hidden>
   <span class="r-txt">上次的草稿 · <b id="resumeN">1</b> 张</span>
   <button class="r-go" id="resumeGo" type="button">继续</button>
@@ -168,6 +198,7 @@
     <input class="count" id="pageCount" type="number" min="1" max="30" value="1" inputmode="numeric" aria-label="一次添加几张">
     <span class="countunit">张</span>
   </div>
+  <button class="btn ghost" id="importBtn" type="button" aria-expanded="false" aria-controls="importPanel">导入</button>
   <button class="btn ghost bar-desmos" id="barDesmos" type="button">Desmos</button>
   <button class="btn ghost" id="clearBtn" type="button">清空</button>
   <div class="expwrap">
@@ -218,7 +249,7 @@
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="config.js?v=20261211e"></script>
-<script src="app.js?v=20261211e"></script>
+<script src="config.js?v=20261211f"></script>
+<script src="app.js?v=20261211f"></script>
 </body>
 </html>
