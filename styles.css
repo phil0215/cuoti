@@ -1369,3 +1369,46 @@ body.mode-read .p-desmos{display:none}
   border-radius:8px; border:1px solid rgba(0,0,0,.07); background:#fff}
 .pdfcard-go{margin-top:6px; width:100%; height:46px}
 .pdfcard-x{width:100%; height:42px}
+
+/* ---------- 导入面板 ---------- */
+.panel-wide{width:342px}
+.drop{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  min-height:128px;
+  padding:18px 14px;
+  text-align:center;
+  border:1.5px dashed #ded1b6;
+  border-radius:12px;
+  background:#fffdf8;
+  cursor:pointer;
+  transition:border-color .15s, background .15s;
+}
+.drop:hover,
+.drop.is-over{border-color:#c79a52; background:#fdf6ea}
+.drop b{font-size:13px; font-weight:600; color:#3b3833}
+.drop span{font-size:11.5px; line-height:1.6; color:#9d9585}
+.drop em{font-size:11px; font-style:normal; color:#b3a992}
+.drop.busy{opacity:.5; pointer-events:none}
+.imp-ta{
+  width:100%;
+  box-sizing:border-box;
+  margin-top:8px;
+  padding:9px 10px;
+  border:1px solid #e6ddca;
+  border-radius:10px;
+  background:#fffdf8;
+  font:inherit;
+  font-size:12.5px;
+  line-height:1.65;
+  color:#3b3833;
+  resize:vertical;
+}
+.imp-ta:focus{outline:none; border-color:#c79a52; background:#fff}
+.imp-row{margin-top:8px}
+
+/* 只有一张图时铺满整格，别缩在左边 */
+.thumbs > .thumb:only-child{grid-column:1 / -1}
