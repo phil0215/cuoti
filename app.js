@@ -1495,6 +1495,8 @@
     if (!files.length) return;
     e.preventDefault();
 
+    if (importPanel && !importPanel.hidden) { importImages(files); return; }
+
     var target = activeSlot;
     if (!target) {
       var first = document.querySelector(".slot");
@@ -2271,6 +2273,283 @@
         alert("出图失败了：" + (e && e.message ? e.message : e) + "\n刷新一下页面再试，或者改用「PDF」导出。");
       });
   }
+
+
+  /* ---------------- 导入：截图 → 卡片 ---------------- */
+
+  var importBtn = document.getElementById("importBtn");
+  var importPanel = document.getElementById("importPanel");
+  var importDrop = document.getElementById("importDrop");
+  var importFile = document.getElementById("importFile");
+  var importText = document.getElementById("importText");
+  var importParse = document.getElementById("importParse");
+  var importClose = document.getElementById("importClose");
+
+  function openImport() {
+    if (!importPanel) return;
+    var lp = document.getElementById("lookPanel");
+    if (lp) lp.hidden = true;
+    importPanel.hidden = false;
+    if (importBtn) importBtn.setAttribute("aria-expanded", "true");
+  }
+
+  function closeImport() {
+    if (!importPanel) return;
+    importPanel.hidden = true;
+    if (importBtn) importBtn.setAttribute("aria-expanded", "false");
+  }
+
+  /* 截图四周的白边裁掉，导出时图才占得住位置 */
+  function trimEdge(url) {
+    return new Promise(function (resolve) {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth, h = img.naturalHeight;
+          if (!w || !h || w < 60 || h < 60) return resolve(url);
+
+          var cv = document.createElement("canvas");
+          cv.width = w;
+          cv.height = h;
+          var g = cv.getContext("2d");
+          g.drawImage(img, 0, 0);
+          var d = g.getImageData(0, 0, w, h).data;
+
+          function bg(x, y) {
+            var i = (y * w + x) * 4;
+            return d[i] > 243 && d[i + 1] > 243 && d[i + 2] > 243;
+          }
+          function rowEmpty(y) { for (var x = 0; x < w; x += 3) if (!bg(x, y)) return false; return true; }
+          function colEmpty(x) { for (var y = 0; y < h; y += 3) if (!bg(x, y)) return false; return true; }
+
+          var top = 0, bottom = h - 1, left = 0, right = w - 1, hit = false;
+          for (var y = 0; y < h; y++) if (!rowEmpty(y)) { top = y; hit = true; break; }
+          if (!hit) return resolve(url);
+          for (var y2 = h - 1; y2 >= 0; y2--) if (!rowEmpty(y2)) { bottom = y2; break; }
+          for (var x2 = 0; x2 < w; x2++) if (!colEmpty(x2)) { left = x2; break; }
+          for (var x3 = w - 1; x3 >= 0; x3--) if (!colEmpty(x3)) { right = x3; break; }
+
+          var pad = Math.round(Math.min(w, h) * 0.012) + 4;
+          left = Math.max(0, left - pad);
+          top = Math.max(0, top - pad);
+          right = Math.min(w - 1, right + pad);
+          bottom = Math.min(h - 1, bottom + pad);
+
+          var cw = right - left + 1, ch = bottom - top + 1;
+          if (cw >= w * 0.97 && ch >= h * 0.97) return resolve(url);
+          if (cw < 40 || ch < 40) return resolve(url);
+
+          var cv2 = document.createElement("canvas");
+          cv2.width = cw;
+          cv2.height = ch;
+          var g2 = cv2.getContext("2d");
+          g2.fillStyle = "#fff";
+          g2.fillRect(0, 0, cw, ch);
+          g2.imageSmoothingQuality = "high";
+          g2.drawImage(img, left, top, cw, ch, 0, 0, cw, ch);
+          resolve(cv2.toDataURL("image/jpeg", JPEG_Q));
+        } catch (e) {
+          resolve(url);
+        }
+      };
+      img.onerror = function () { resolve(url); };
+      img.src = url;
+    });
+  }
+
+  function cardIsBlank(card) {
+    if (!card) return false;
+    if (card.reasons && card.reasons.length) return false;
+    var tk = TEXT_KEYS_BY[MODE] || [];
+    for (var i = 0; i < tk.length; i++) if ((card.text[tk[i]] || "").trim()) return false;
+    var ik = IMG_KEYS_BY[MODE] || [];
+    for (var j = 0; j < ik.length; j++) if ((card.images[ik[j]] || []).length) return false;
+    return true;
+  }
+
+  function pushImported(cards) {
+    if (!cards || !cards.length) return;
+    var startAt = state.cards.length;
+    if (state.cards.length === 1 && cardIsBlank(state.cards[0])) {
+      state.cards = [];
+      startAt = 0;
+    }
+    cards.forEach(function (c) { state.cards.push(c); });
+    hideMbar();
+    renderAll();
+    save();
+
+    var sheets = pages.querySelectorAll(".sheet");
+    var target = sheets[startAt] || sheets[sheets.length - 1];
+    if (target && target.scrollIntoView) target.scrollIntoView({ block: "start", behavior: "smooth" });
+    toast("导入 " + cards.length + " 页，每一格都能改");
+  }
+
+  function importImages(files) {
+    var list = Array.prototype.slice.call(files || []).filter(function (f) {
+      return /^image\//.test(f.type);
+    });
+    if (!list.length) return;
+    if (list.length > 12) list = list.slice(0, 12);
+    if (importDrop) importDrop.classList.add("busy");
+
+    Promise.all(list.map(function (f) {
+      return readFile(f).then(trimEdge);
+    })).then(function (urls) {
+      var cards = [];
+      urls.filter(Boolean).forEach(function (u) {
+        var c = emptyCard();
+        if (MODE === "read") {
+          c.images.board = [u];
+          c.images.blank = [u];
+        } else {
+          c.images.draft = [u];
+          c.images.blank = [u];
+        }
+        cards.push(c);
+      });
+      if (!cards.length) throw new Error("empty");
+      pushImported(cards);
+      closeImport();
+    }).catch(function () {
+      alert("图没读出来，换一张截图再试");
+    }).then(function () {
+      if (importDrop) importDrop.classList.remove("busy");
+    });
+  }
+
+  /* 导入码：把一段 JSON 直接灌成卡片（图可以是 data URL 或 http 链接） */
+  function cardFromObject(obj) {
+    var c = emptyCard();
+    var t = obj.text || obj;
+    Object.keys(t || {}).forEach(function (k) {
+      if (typeof c.text[k] === "string" && typeof t[k] === "string" && t[k]) c.text[k] = t[k];
+    });
+    if (Object.prototype.toString.call(obj.reasons) === "[object Array]") {
+      c.reasons = obj.reasons.filter(function (x) { return typeof x === "string"; }).slice(0, 8);
+    }
+    if (obj.images && typeof obj.images === "object") {
+      Object.keys(c.images).forEach(function (k) {
+        var v = obj.images[k];
+        if (Object.prototype.toString.call(v) === "[object Array]" && v.length) {
+          c.images[k] = v.filter(function (x) { return typeof x === "string"; }).slice(0, 3);
+        }
+      });
+    }
+    if (obj.solMode === "img" || obj.solMode === "text") c.solMode = obj.solMode;
+    if (obj.sol2Mode === "img" || obj.sol2Mode === "text") c.sol2Mode = obj.sol2Mode;
+    return c;
+  }
+
+  /* 纯文字：认选项 + 答案 */
+  function cardsFromText(raw) {
+    var txt = (raw || "").replace(/\r/g, "").trim();
+    if (!txt) return null;
+
+    if (txt.charAt(0) === "{" || txt.charAt(0) === "[") {
+      try {
+        var j = JSON.parse(txt);
+        var arr = Object.prototype.toString.call(j) === "[object Array]"
+          ? j : (j && Object.prototype.toString.call(j.cards) === "[object Array]" ? j.cards : [j]);
+        var made = arr.filter(function (o) { return o && typeof o === "object"; }).map(cardFromObject);
+        if (made.length) return made;
+      } catch (e) {}
+    }
+
+    var opts = {};
+    var order = [];
+    txt.split("\n").forEach(function (line) {
+      var m = line.match(/^\s*\(?([A-H])\)?\s*[\.\)．、:：]\s*(\S.*)$/);
+      if (!m) return;
+      if (opts[m[1]]) return;
+      opts[m[1]] = m[2].trim().replace(/\s+/g, " ");
+      order.push(m[1]);
+    });
+
+    var key = "";
+    var ansVal = "";
+    var am = txt.match(/(?:正确答案|答案|answer)\s*[:：]?\s*([^\n]{1,60})/i);
+    if (am) {
+      ansVal = am[1].trim().replace(/^[\(（\s]+|[\)）\s]+$/g, "");
+      if (/^[A-H]$/i.test(ansVal)) key = ansVal.toUpperCase();
+    }
+
+    if (!order.length && !ansVal) return null;
+
+    var c = emptyCard();
+
+    if (MODE === "read") {
+      if (!order.length) return null;
+      if (key && opts[key]) {
+        c.text.right = key + ". " + opts[key];
+        c.text.wrongopt = order.filter(function (k) { return k !== key; })
+          .map(function (k) { return k + ". " + opts[k]; }).join("\n");
+      } else {
+        c.text.wrongopt = order.map(function (k) { return k + ". " + opts[k]; }).join("\n");
+      }
+      return [c];
+    }
+
+    if (key) {
+      c.text.answer = opts[key] && opts[key].length <= 28 ? opts[key] : key;
+    } else if (ansVal) {
+      c.text.answer = ansVal;
+    } else {
+      return null;
+    }
+    return [c];
+  }
+
+  if (importBtn) {
+    importBtn.addEventListener("click", function () {
+      if (importPanel.hidden) openImport();
+      else closeImport();
+    });
+  }
+  if (importClose) importClose.addEventListener("click", closeImport);
+  if (importDrop) {
+    importDrop.addEventListener("click", function () { importFile.click(); });
+    importDrop.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        importFile.click();
+      }
+    });
+    importDrop.addEventListener("dragover", function (e) {
+      e.preventDefault();
+      importDrop.classList.add("is-over");
+    });
+    importDrop.addEventListener("dragleave", function () {
+      importDrop.classList.remove("is-over");
+    });
+    importDrop.addEventListener("drop", function (e) {
+      e.preventDefault();
+      importDrop.classList.remove("is-over");
+      importImages(e.dataTransfer.files);
+    });
+  }
+  if (importFile) {
+    importFile.addEventListener("change", function () {
+      importImages(importFile.files);
+      importFile.value = "";
+    });
+  }
+  if (importParse) {
+    importParse.addEventListener("click", function () {
+      var made = cardsFromText(importText.value);
+      if (!made) {
+        toast("没认出选项或答案，再粘一次？");
+        return;
+      }
+      importText.value = "";
+      pushImported(made);
+      closeImport();
+    });
+  }
+
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && importPanel && !importPanel.hidden) closeImport();
+  });
 
   /* ---------------- 启动 ---------------- */
 
