@@ -1678,3 +1678,42 @@ body.mode-read .p-desmos{display:none}
 .upd-bar #updGo{background:#f0ead9; color:#1a1a1a; padding:6px 14px; font-weight:500}
 .upd-bar #updX{background:transparent; color:#8d8a83; padding:4px 8px; font-size:16px; line-height:1}
 @media (max-width:560px){.upd-bar{bottom:78px; font-size:12px}}
+
+/* ---------------- 错因库 ---------------- */
+.czbar{margin-top:10px}
+.cz-wrap{display:flex; flex-direction:column; gap:5px}
+.cz-g{display:flex; align-items:flex-start; gap:8px}
+.cz-gn{flex:0 0 auto; width:3.4em; font-size:10.5px; color:#a9a49a; letter-spacing:.02em; padding-top:3px}
+.cz-list{display:flex; flex-wrap:wrap; gap:4px; flex:1 1 auto}
+.cz{font:inherit; font-size:10.5px; line-height:1.5; padding:2px 7px; border-radius:6px; cursor:pointer;
+  border:1px solid #e6dfcf; background:#fffdf8; color:#6f6a61; white-space:nowrap; transition:background .12s,color .12s,border-color .12s}
+.cz:hover{border-color:#d8cdb4}
+.cz.on{background:#f6e2e0; border-color:#e2b3ad; color:#a4453c}
+body.dark .cz{background:#16161a; border-color:#2a2a2e; color:#9a958c}
+body.dark .cz.on{background:#2a1d1c; border-color:#5a3330; color:#e08b80}
+
+.cz-print{display:block; font-size:11px; line-height:1.6; color:#4a463f}
+
+.cz-panel{width:min(560px,94vw); z-index:150; max-height:86vh; display:flex; flex-direction:column}
+.cz-sum{padding:2px 18px 10px; font-size:12px; color:#8d887e}
+.cz-sum b{color:#3f3b34; font-weight:600}
+.cz-body{overflow:auto; padding:0 18px 8px; flex:1 1 auto}
+.cz-group{padding:9px 0; border-top:1px solid #eee9dd}
+.cz-group:first-child{border-top:0}
+.cz-gh{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px}
+.cz-gh b{font-size:12px; color:#3f3b34; letter-spacing:.04em}
+.cz-gh span{font-size:11px; color:#a9a49a}
+.cz-row{display:flex; align-items:center; gap:8px; padding:2px 0}
+.cz-n{flex:0 0 auto; width:12em; font-size:11.5px; color:#6f6a61; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.cz-track{flex:1 1 auto; height:5px; border-radius:3px; background:transparent; overflow:hidden}
+.cz-track.has{background:#f2ece0}
+.cz-track i{display:block; height:100%; border-radius:3px; background:#cfa78c}
+.cz-v{flex:0 0 auto; width:2em; text-align:right; font-size:11px; color:#8d887e; font-variant-numeric:tabular-nums}
+.cz-empty{padding:24px 4px; font-size:12px; line-height:1.9; color:#8d887e}
+.cz-foot{padding:10px 18px 16px; display:flex; justify-content:flex-end}
+.cz-foot .p-btn{min-width:180px}
+.cz-mask{position:fixed; inset:0; background:rgba(20,18,15,.34); z-index:140}
+body.dark .cz-track{background:#232327}
+body.dark .cz-track i{background:#8a6a58}
+body.dark .cz-n,body.dark .cz-sum{color:#9a958c}
+body.dark .cz-group{border-color:#26262a}
