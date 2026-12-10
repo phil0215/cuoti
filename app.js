@@ -968,7 +968,7 @@
       '<div class="c-b"><input class="input-line" list="pointList" data-text="' + cid + ':point"' +
       ' placeholder="' + esc(H.point) + '" value="' + esc(card.text.point) + '"></div></div>';
 
-    var czBlock = FORM.causeGroups.map(function (g) {
+    var czBlock = causeGroups().map(function (g) {
       var items = g.items.map(function (it) {
         var val = g.g + "·" + it;
         var on = card.reasons.indexOf(val) >= 0;
@@ -3683,6 +3683,8 @@
   var czBody = document.getElementById("czBody");
   var czSum = document.getElementById("czSum");
   var czCount = document.getElementById("czCount");
+  var czEditBtn = document.getElementById("czEdit");
+  var czEditing = false;
 
   /* 老版本存的六个死因，能对上号的就并进新库 */
   var OLD_CAUSE = {
@@ -3691,6 +3693,28 @@
     "时间不够": "其他·时间不够",
     "读题/漏信息": "读题·读题时漏信息"
   };
+
+  /* 错因库是可以自己改的：改过的存在 lib.causes 里，跟着账户走、云同步也带上 */
+  function causeGroups() {
+    if (lib && lib.causes && lib.causes.length) return lib.causes;
+    return FORM.causeGroups;
+  }
+
+  function ensureCauses() {
+    if (!lib.causes) {
+      lib.causes = causeGroups().map(function (g) { return { g: g.g, items: g.items.slice() }; });
+    }
+    return lib.causes;
+  }
+
+  function saveCauses() {
+    lib.causes = causeGroups().map(function (g) {
+      return { g: g.g, items: g.items.slice() };
+    });
+    saveLib();
+    renderAll();
+    updateCzCount();
+  }
 
   function causeOf(v) {
     if (!v) return "";
@@ -3706,6 +3730,10 @@
 
   function collectCauses() {
     var counts = {}, total = 0, marked = 0, marks = 0, old = 0;
+    var valid = {};
+    causeGroups().forEach(function (g) {
+      g.items.forEach(function (it) { valid[g.g + "·" + it] = 1; });
+    });
     mathEntries().forEach(function (e) {
       (e.data.cards || []).forEach(function (c) {
         total++;
@@ -3714,7 +3742,7 @@
         marked++;
         rs.forEach(function (v) {
           var k = causeOf(v);
-          if (k) { counts[k] = (counts[k] || 0) + 1; marks++; }
+          if (k && valid[k]) { counts[k] = (counts[k] || 0) + 1; marks++; }
           else { old++; marks++; }
         });
       });
@@ -3728,9 +3756,32 @@
     czCount.textContent = d.marks ? d.marks + " 处" : "还没记";
   }
 
+  function editHtml() {
+    var h = "";
+    causeGroups().forEach(function (g) {
+      h += '<div class="cz-group"><div class="cz-gh"><b>' + esc(g.g) + '</b>' +
+        '<button class="cz-delg" type="button" data-czgdel="' + esc(g.g) + '">删掉整组</button></div>' +
+        '<div class="cz-eds">';
+      g.items.forEach(function (it) {
+        h += '<span class="cz-e">' + esc(it) +
+          '<button type="button" data-czdel="' + esc(g.g + "\u00b7" + it) + '" aria-label="删除这一项">×</button></span>';
+      });
+      h += '<button class="cz-add" type="button" data-czadd="' + esc(g.g) + '">＋ 加一项</button></div></div>';
+    });
+    h += '<button class="cz-addgroup" id="czAddGroup" type="button">＋ 新增大类</button>';
+    h += '<div class="cz-tip">改完自动存，跟账户一起走；老的错题里记过的项不会因为删掉而消失，统计里会算成「已删掉的项」。</div>';
+    return h;
+  }
+
   function renderCauseStats() {
     var d = collectCauses();
     if (!czPanel || czPanel.hidden) return;
+
+    if (czEditing) {
+      if (czSum) czSum.textContent = "点 × 删掉，点「＋」加一项";
+      czBody.innerHTML = editHtml();
+      return;
+    }
     if (czCount) czCount.textContent = d.marks ? d.marks + " 处" : "还没记";
 
     if (czSum) {
@@ -3749,7 +3800,7 @@
     Object.keys(d.counts).forEach(function (k) { if (d.counts[k] > max) max = d.counts[k]; });
 
     var html = "";
-    FORM.causeGroups.forEach(function (g) {
+    causeGroups().forEach(function (g) {
       var sum = 0;
       g.items.forEach(function (it) { sum += d.counts[g.g + "·" + it] || 0; });
       html += '<div class="cz-group"><div class="cz-gh"><b>' + esc(g.g) + '</b><span>' + sum + " 处</span></div>";
@@ -3802,7 +3853,7 @@
     });
 
     var flat = [];
-    FORM.causeGroups.forEach(function (g) {
+    causeGroups().forEach(function (g) {
       g.items.forEach(function (it) { flat.push({ g: g.g, it: it, v: g.g + "·" + it }); });
     });
 
@@ -3828,6 +3879,7 @@
 
   function openCz(on) {
     if (!czPanel) return;
+    if (!on) { czEditing = false; if (czEditBtn) czEditBtn.textContent = "编辑"; }
     czPanel.hidden = !on;
     if (czMask) czMask.hidden = !on;
     if (on) renderCauseStats();
@@ -3838,6 +3890,77 @@
   if (document.getElementById("czClose")) {
     document.getElementById("czClose").addEventListener("click", function () { openCz(false); });
   }
+  if (czEditBtn) {
+    czEditBtn.addEventListener("click", function () {
+      czEditing = !czEditing;
+      czEditBtn.textContent = czEditing ? "看统计" : "编辑";
+      czEditBtn.classList.toggle("on", czEditing);
+      renderCauseStats();
+    });
+  }
+
+  if (czBody) {
+    czBody.addEventListener("click", function (e) {
+      var t = e.target.closest ? e.target.closest("button") : null;
+      if (!t) return;
+      var gs = ensureCauses();
+
+      if (t.hasAttribute("data-czdel")) {
+        var val = t.getAttribute("data-czdel");
+        var k = val.indexOf("\u00b7");
+        var gname = val.slice(0, k), item = val.slice(k + 1);
+        for (var i = 0; i < gs.length; i++) {
+          if (gs[i].g !== gname) continue;
+          gs[i].items = gs[i].items.filter(function (x) { return x !== item; });
+        }
+        saveCauses();
+        renderCauseStats();
+        return;
+      }
+
+      if (t.hasAttribute("data-czadd")) {
+        var g2 = t.getAttribute("data-czadd");
+        var name = prompt("往「" + g2 + "」里加一项，写错因：");
+        name = (name || "").trim();
+        if (!name) return;
+        for (var j = 0; j < gs.length; j++) {
+          if (gs[j].g !== g2) continue;
+          if (gs[j].items.indexOf(name) >= 0) { alert("这一项已经有了。"); return; }
+          gs[j].items.push(name);
+        }
+        saveCauses();
+        renderCauseStats();
+        return;
+      }
+
+      if (t.hasAttribute("data-czgdel")) {
+        var g3 = t.getAttribute("data-czgdel");
+        var grp = null;
+        for (var m = 0; m < gs.length; m++) if (gs[m].g === g3) grp = gs[m];
+        if (!grp) return;
+        if (!confirm("删掉「" + g3 + "」这一组（" + grp.items.length + " 项）？")) return;
+        lib.causes = gs.filter(function (x) { return x.g !== g3; });
+        saveCauses();
+        renderCauseStats();
+        return;
+      }
+
+      if (t.id === "czAddGroup") {
+        var gn = prompt("新大类的名字（比如「审题」「验算」）：");
+        gn = (gn || "").trim();
+        if (!gn) return;
+        if (gs.some(function (x) { return x.g === gn; })) { alert("这个大类已经有了。"); return; }
+        var it = prompt("「" + gn + "」下面的第一项叫什么？");
+        it = (it || "").trim();
+        var next = causeGroups().map(function (g) { return { g: g.g, items: g.items.slice() }; });
+        next.push({ g: gn, items: it ? [it] : [] });
+        lib.causes = next;
+        saveCauses();
+        renderCauseStats();
+      }
+    });
+  }
+
   if (document.getElementById("czCsv")) {
     document.getElementById("czCsv").addEventListener("click", exportCauseCsv);
   }
