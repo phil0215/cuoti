@@ -8,36 +8,46 @@
 <title>错题卡</title>
 <link rel="canonical" href="https://phil0215.github.io/cuoti/">
 <script>
-/* 地址栏永远只留 https://phil0215.github.io/cuoti/
-   旧的 ?v=20261209f 这类链接照样能用，打开后悄悄把尾巴去掉；
-   另外自查一次版本，被 CDN 缓存的旧页面也会自己换成最新的 */
+/* 地址：/cuoti/home /cuoti/math /cuoti/reading，带 ?id= 直接打开某一道
+   老的 ?v=xxx 链接照样能用，打开后悄悄把尾巴去掉 */
 (function () {
+  function rootPath() {
+    var p = location.pathname;
+    if (/\/(home|math|reading)\/?$/.test(p)) return p.replace(/\/(home|math|reading)\/?$/, "/");
+    return p.replace(/[^\/]*$/, "");
+  }
+  var ROOT = rootPath().replace(/\/$/, "");
+  window.__ROOT = ROOT;
+
+  var BUILD = "20261211t";
+  window.__BUILD = BUILD;
+
   try {
-    var q = location.search;
-    var keep = /[?&](fresh)\b/.test(q);
-    if (!keep && /[?&](v|f|_r)=/.test(q)) {
-      history.replaceState(null, "", location.pathname + location.hash);
+    if (/[?&](v|f|_r)=/.test(location.search) && !/[?&]fresh\b/.test(location.search)) {
+      var mid = /[?&]id=([^&]*)/.exec(location.search);
+      history.replaceState(null, "", location.pathname + (mid ? "?id=" + mid[1] : "") + location.hash);
     }
   } catch (e) {}
 
-  var BUILD = "20261211s";
   try {
-    fetch("version.json?t=" + Date.now(), { cache: "no-store" })
+    fetch(ROOT + "/version.json?t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (!j || !j.v || j.v === BUILD) return;
-        if (String(j.v) <= BUILD) return;              /* 线上比本地旧，不动，防来回刷 */
-        var last = Number(sessionStorage.getItem("cuoti:reload") || 0);
-        if (Date.now() - last < 30000) return;
-        sessionStorage.setItem("cuoti:reload", String(Date.now()));
-        location.replace(location.pathname + "?_r=" + Date.now());
+        if (String(j.v) <= BUILD) return;
+        /* 不自动刷新：正在写的东西（尤其 Desmos 里的图）会全没 */
+        var fire = function () {
+          if (window.cuotiOfferUpdate) window.cuotiOfferUpdate(j.v);
+        };
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fire);
+        else fire();
       })
       .catch(function () {});
   } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="styles.css?v=20261211s">
-<link rel="stylesheet" href="print.css?v=20261211s">
+<link rel="stylesheet" href="styles.css?v=20261211t">
+<link rel="stylesheet" href="print.css?v=20261211t">
 </head>
 <body>
 
@@ -340,7 +350,7 @@
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="config.js?v=20261211s"></script>
-<script src="app.js?v=20261211s"></script>
+<script src="config.js?v=20261211t"></script>
+<script src="app.js?v=20261211t"></script>
 </body>
 </html>
