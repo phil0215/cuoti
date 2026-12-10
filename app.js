@@ -542,9 +542,10 @@
     e.mode = MODE;
     e.updated = Date.now();
     saveLib();
+    syncUrl();
   }
 
-  function newEntry(m) {
+  function newEntry(m, silent) {
     if (m !== "read") m = "math";
     MODE = m;
     try { localStorage.setItem(MODE_STORE, m); } catch (e) {}
@@ -558,10 +559,11 @@
     setTitleUI(true);
     renderAll();
     if (homeEl) homeEl.hidden = true;
+    if (!silent) go(m === "read" ? "reading" : "math", CURID);
     window.scrollTo(0, 0);
   }
 
-  function openEntry(id) {
+  function openEntry(id, silent) {
     var e = entryOf(id);
     if (!e) return;
     MODE = e.mode === "read" ? "read" : "math";
@@ -575,6 +577,7 @@
     renderAll();
     closeLib();
     if (homeEl) homeEl.hidden = true;
+    if (!silent) go(MODE === "read" ? "reading" : "math", CURID);
     window.scrollTo(0, 0);
   }
 
@@ -708,9 +711,6 @@
   }
 
   function load() {
-    if (location.search.indexOf("fresh") >= 0 && window.history && history.replaceState) {
-      history.replaceState(null, "", location.pathname + location.hash);
-    }
     state = defaultState();
   }
 
@@ -2121,6 +2121,77 @@
     });
   }
 
+  /* ---------------- 地址路由：/home /math /reading ---------------- */
+
+  var ROOT = window.__ROOT || "";
+
+  function routeNow() {
+    var p = location.pathname;
+    if (ROOT && p.indexOf(ROOT) === 0) p = p.slice(ROOT.length);
+    p = p.replace(/\/+$/, "");
+    var mm = /[?&]id=([^&]*)/.exec(location.search);
+    var id = mm ? decodeURIComponent(mm[1]) : null;
+    var v = p === "/math" ? "math" : p === "/reading" ? "reading" : p === "/home" ? "home" : "";
+    return { v: v, id: id };
+  }
+
+  function routePath(v, id) {
+    return ROOT + "/" + v + (id ? "?id=" + encodeURIComponent(id) : "");
+  }
+
+  function go(v, id) {
+    var url = routePath(v, id);
+    try {
+      if (location.pathname + location.search === url) return;
+      history.pushState({ v: v, id: id || null }, "", url);
+    } catch (e) {}
+  }
+
+  function viewName() { return MODE === "read" ? "reading" : "math"; }
+
+  /* 当前编辑的是哪道题，地址栏跟着走，刷新/换设备回来还是这一道 */
+  function syncUrl() {
+    try { history.replaceState({ v: viewName(), id: CURID }, "", routePath(viewName(), CURID)); } catch (e) {}
+  }
+
+  function enterModeFresh(m) {
+    hideMbar();
+    openPanel(false);
+    MODE = m;
+    try { localStorage.setItem(MODE_STORE, m); } catch (e) {}
+    memStates = { math: null, read: null };
+    applyModeChrome();
+    state = defaultState();
+    dirty = false;
+    CURID = null;
+    setTitleUI(true);
+    renderAll();
+    if (homeEl) homeEl.hidden = true;
+    window.scrollTo(0, 0);
+  }
+
+  function applyRoute(r) {
+    if (!r || r.v === "home" || !r.v) {
+      goHome(true);
+      if (r && !r.v) {
+        try { history.replaceState({}, "", routePath("home")); } catch (e) {}
+      }
+      return;
+    }
+    var m = r.v === "reading" ? "read" : "math";
+    if (r.id && entryOf(r.id)) { openEntry(r.id, true); return; }
+    /* 没指定就只有两种可能：这条链接是新开的，或者题被删了 */
+    var last = null;
+    for (var i = 0; i < lib.items.length; i++) {
+      var it = lib.items[i];
+      if (!it.isNew && (it.mode === "read") === (m === "read")) {
+        if (!last || it.updated > last.updated) last = it;
+      }
+    }
+    if (last && !r.id) openEntry(last.id, true);
+    else enterModeFresh(m);
+  }
+
   /* ---------------- 模式：数学 / 阅读 ---------------- */
 
   var homeEl = document.getElementById("home");
@@ -2164,16 +2235,18 @@
       showResume();
     }
     if (homeEl) homeEl.hidden = true;
+    go(m === "read" ? "reading" : "math", CURID);
     window.scrollTo(0, 0);
   }
 
-  function goHome() {
+  function goHome(silent) {
     hideMbar();
     openPanel(false);
     closeLib();
     if (titleWrap) titleWrap.hidden = true;
     if (exportMenu) exportMenu.hidden = true;
     if (homeEl) homeEl.hidden = false;
+    if (!silent) go("home");
     window.scrollTo(0, 0);
   }
 
@@ -2186,7 +2259,7 @@
   }
 
   var backBtn = document.getElementById("backBtn");
-  if (backBtn) backBtn.addEventListener("click", goHome);
+  if (backBtn) backBtn.addEventListener("click", function () { goHome(); });
 
   var saveBtn = document.getElementById("saveBtn");
   if (saveBtn) {
@@ -3091,7 +3164,7 @@
       sc.onload = function () {
         if (!window.pdfjsLib) return reject(new Error("pdf.js 没起来"));
         try {
-          window.pdfjsLib.GlobalWorkerOptions.workerSrc = "pdf.worker.min.js?v=" + v;
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = ROOT + "/pdf.worker.min.js?v=" + v;
         } catch (e) {}
         resolve(window.pdfjsLib);
       };
@@ -3847,6 +3920,26 @@
     });
   }
 
+  window.addEventListener("popstate", function () {
+    applyRoute(routeNow());
+  });
+
+  /* 线上有新版本时只提醒，不替用户刷新（正在写的东西会没） */
+  window.cuotiOfferUpdate = function (v) {
+    if (document.getElementById("updBar")) return;
+    var bar = document.createElement("div");
+    bar.id = "updBar";
+    bar.className = "upd-bar";
+    bar.innerHTML = '<span>有新版本</span><button type="button" id="updGo">更新</button><button type="button" id="updX" aria-label="稍后">×</button>';
+    document.body.appendChild(bar);
+    bar.querySelector("#updGo").addEventListener("click", function () {
+      persist();
+      try { sessionStorage.setItem("cuoti:reload", "0"); } catch (e) {}
+      location.href = routePath(viewName(), CURID);
+    });
+    bar.querySelector("#updX").addEventListener("click", function () { bar.remove(); });
+  };
+
   /* ---------------- 启动 ---------------- */
 
   try { if (localStorage.getItem(MODE_STORE) === "read") MODE = "read"; } catch (e) {}
@@ -3865,13 +3958,12 @@
     renderPoints();
     renderAll();
     renderLib();
-    /* 一进来永远是首页：新建走上面两张卡，写过的都进仓库 */
-    if (homeEl) homeEl.hidden = false;
-    if (titleWrap) titleWrap.hidden = true;
+    /* 地址栏说了算：/math /reading 直接进对应界面，/home 或根路径是首页 */
+    applyRoute(routeNow());
   }).catch(function () {
     load();
     renderAll();
     renderLib();
-    if (homeEl) homeEl.hidden = false;
+    applyRoute(routeNow());
   });
 })();
