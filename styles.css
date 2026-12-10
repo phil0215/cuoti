@@ -616,7 +616,7 @@ body.mode-read .bar-desmos{display:none}
   position:fixed;
   left:112px;
   top:16px;
-  z-index:70;
+  z-index:130;
   display:flex;
   align-items:center;
   gap:9px;
@@ -649,7 +649,7 @@ body.mode-read .bar-desmos{display:none}
   position:fixed;
   left:18px;
   top:64px;
-  z-index:69;
+  z-index:135;
   width:308px;
   max-width:calc(100vw - 36px);
   max-height:calc(100vh - 160px);
@@ -1632,3 +1632,42 @@ body.mode-read .p-desmos{display:none}
 }
 .doc-sel:focus{outline:none; border-bottom-color:rgba(78,116,190,.8)}
 .doc-head .doc-f{gap:6px}
+
+/* ---------------- 账户 ---------------- */
+
+.acc-mask{
+  position:fixed; inset:0; z-index:140;
+  background:rgba(40,33,22,.22);
+  -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px);
+}
+.acc-panel{
+  z-index:150;
+  left:50%; top:50%; transform:translate(-50%,-50%);
+  width:min(460px, calc(100vw - 36px));
+  max-height:min(80vh, 640px);
+  padding:18px 18px 16px;
+}
+.acc-list{display:flex; flex-direction:column; gap:8px; max-height:44vh; overflow:auto; margin-bottom:14px}
+.acc-item{
+  display:flex; align-items:center; gap:10px;
+  padding:12px 14px; text-align:left;
+  border:1px solid rgba(150,130,100,.22); border-radius:12px;
+  background:#fff; color:var(--ui-fg); font:inherit; cursor:pointer;
+}
+.acc-item:hover{border-color:rgba(150,130,100,.42)}
+.acc-item.on{border-color:rgba(78,116,190,.5); background:rgba(78,116,190,.05)}
+.acc-nm{font-size:14px; font-weight:600}
+.acc-sub{font-size:12px; color:var(--ui-muted)}
+.acc-go{margin-left:auto; font-size:12.5px; color:#3d6aa8}
+.acc-new{display:flex; flex-wrap:wrap; gap:8px; padding-top:12px; border-top:1px solid rgba(150,130,100,.16)}
+.acc-in{
+  flex:1 1 140px; min-width:0;
+  height:40px; padding:0 12px;
+  border:1px solid rgba(150,130,100,.28); border-radius:10px;
+  background:#fffdf8; color:var(--ui-fg); font:inherit; font-size:13.5px;
+}
+.acc-in:focus{outline:none; border-color:rgba(120,150,210,.55)}
+.acc-new .btn.primary{min-width:76px}
+.sync-in{width:100%; flex:1 1 100%}
+.sync-row{display:flex; gap:8px; margin-top:8px}
+.sync-row .p-btn{flex:1}
