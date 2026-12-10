@@ -1826,6 +1826,23 @@
   var backBtn = document.getElementById("backBtn");
   if (backBtn) backBtn.addEventListener("click", goHome);
 
+  var saveBtn = document.getElementById("saveBtn");
+  if (saveBtn) {
+    saveBtn.addEventListener("click", function () {
+      hideMbar();
+      if (exportMenu) exportMenu.hidden = true;
+      persist();
+      var old = saveBtn.textContent;
+      saveBtn.textContent = "已保存";
+      saveBtn.classList.add("done");
+      clearTimeout(saveBtn._t);
+      saveBtn._t = setTimeout(function () {
+        saveBtn.textContent = old;
+        saveBtn.classList.remove("done");
+      }, 1400);
+    });
+  }
+
   var exportBtn = document.getElementById("exportBtn");
   var exportMenu = document.getElementById("exportMenu");
 
