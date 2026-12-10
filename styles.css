@@ -1683,9 +1683,9 @@ body.mode-read .p-desmos{display:none}
 .czbar{margin-top:10px}
 .cz-wrap{display:flex; flex-direction:column; gap:5px}
 .cz-g{display:flex; align-items:flex-start; gap:8px}
-.cz-gn{flex:0 0 auto; width:3.4em; font-size:10.5px; color:#a9a49a; letter-spacing:.02em; padding-top:3px}
-.cz-list{display:flex; flex-wrap:wrap; gap:4px; flex:1 1 auto}
-.cz{font:inherit; font-size:10.5px; line-height:1.5; padding:2px 7px; border-radius:6px; cursor:pointer;
+.cz-gn{flex:0 0 auto; width:3.2em; font-size:10px; color:#a9a49a; letter-spacing:.02em; padding-top:3px}
+.cz-list{display:flex; flex-wrap:wrap; gap:4px 5px; flex:1 1 auto}
+.cz{font:inherit; font-size:10px; line-height:1.45; padding:1.5px 6px; border-radius:6px; cursor:pointer;
   border:1px solid #e6dfcf; background:#fffdf8; color:#6f6a61; white-space:nowrap; transition:background .12s,color .12s,border-color .12s}
 .cz:hover{border-color:#d8cdb4}
 .cz.on{background:#f6e2e0; border-color:#e2b3ad; color:#a4453c}
@@ -1738,3 +1738,11 @@ body.dark .cz-group{border-color:#26262a}
 .cz-tip{margin-top:10px; font-size:11.5px; line-height:1.8; color:#a9a49a}
 body.dark .cz-e{background:#16161a; border-color:#2a2a2e; color:#c7c2b8}
 body.dark .cz-edit,body.dark .cz-add,body.dark .cz-addgroup{background:#16161a; border-color:#2f2f34; color:#9a958c}
+
+/* 卡片上的死因：一行快捷项，省地方 */
+.cz-quick{margin:0}
+.cz-quick .cz-list{gap:5px}
+.cz-toggle{background:transparent; border-style:dashed; color:#a9a49a}
+.cz-toggle:hover{color:#6f6a61; border-color:#d8cdb4}
+.c-reason .cz-wrap{gap:4px}
+.c-reason .input-line{margin-top:2px}
