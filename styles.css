@@ -1412,3 +1412,28 @@ body.mode-read .p-desmos{display:none}
 
 /* 每张图独占一行、铺满整格，别缩在左边一半 */
 .thumbs > .thumb{grid-column:1 / -1}
+
+/* 导入面板：页码范围 */
+.imp-range{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  margin-top:10px;
+  font-size:12px;
+  color:#8d8577;
+}
+.imp-range input{
+  width:48px;
+  padding:5px 6px;
+  border:1px solid #e6ddca;
+  border-radius:7px;
+  background:#fffdf8;
+  font:inherit;
+  font-size:12px;
+  text-align:center;
+  color:#3b3833;
+}
+.imp-range input:focus{outline:none; border-color:#c79a52; background:#fff}
+
+/* 贴好图之后不要再留一大块空白 */
+.slot.has{min-height:0}
