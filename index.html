@@ -20,7 +20,7 @@
     }
   } catch (e) {}
 
-  var BUILD = "20261211f";
+  var BUILD = "20261211g";
   try {
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.json(); })
@@ -36,8 +36,8 @@
   } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="styles.css?v=20261211f">
-<link rel="stylesheet" href="print.css?v=20261211f">
+<link rel="stylesheet" href="styles.css?v=20261211g">
+<link rel="stylesheet" href="print.css?v=20261211g">
 </head>
 <body>
 
@@ -161,11 +161,11 @@
 
   <div class="p-sec">
     <div class="drop" id="importDrop" tabindex="0" role="button" aria-label="选择错题截图">
-      <b>拖图片进来，或者点这里选图</b>
-      <span>一张图 = 一页 · 自动裁掉白边 · 自动放进「草稿」和「空题」</span>
+      <b>拖图片 / PDF 进来，或者点这里选</b>
+      <span>一张图 = 一页；PDF 一页 = 一页 · 自动裁白边 · 自动放进「草稿」和「空题」</span>
       <em>也可以直接 Ctrl+V 粘贴截图</em>
     </div>
-    <input type="file" id="importFile" accept="image/*" multiple hidden>
+    <input type="file" id="importFile" accept="image/*,application/pdf" multiple hidden>
   </div>
 
   <div class="p-sec">
@@ -249,7 +249,7 @@
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="config.js?v=20261211f"></script>
-<script src="app.js?v=20261211f"></script>
+<script src="config.js?v=20261211g"></script>
+<script src="app.js?v=20261211g"></script>
 </body>
 </html>
