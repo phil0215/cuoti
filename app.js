@@ -2669,6 +2669,11 @@
 
   function importPDF(file) {
     if (!file) return;
+    if (file.size > 100 * 1024 * 1024) {
+      var mb = Math.round(file.size / 1048576);
+      var go = confirm("这份 PDF 有 " + mb + "MB，浏览器一边读一边转图会慢，扫描件更慢。\n只导页范围里的那几页，继续？");
+      if (!go) return;
+    }
     if (importDrop) importDrop.classList.add("busy");
     var made = [];
     var doc = null;
