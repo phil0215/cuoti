@@ -83,7 +83,11 @@
 
   function defaultState() {
     var cfg = formCfg();
-    return { grade: cfg.grade || "", unit: cfg.unit || "", cards: [emptyCard()] };
+    return {
+      grade: cfg.grade || "", unit: cfg.unit || "",
+      srcType: "real", topic: "1", year: "", month: "", paper: "", unitNo: "1",
+      cards: [emptyCard()]
+    };
   }
 
   /* ---------------- 富文本：只留我们自己的节点 ---------------- */
@@ -374,6 +378,7 @@
 
   var lib = { items: [] };
   var CURID = null;
+  var dirty = false;
   var libTab = "read";
 
   function loadLib() {
@@ -433,7 +438,7 @@
     if (!state) return;
     var e = curEntry();
     if (!e) {
-      if (!hasContent(state)) return;   /* 一张白纸就别占仓库了 */
+      if (!hasContent(state) && !dirty) return;   /* 一张白纸就别占仓库了 */
       CURID = uid();
       e = { id: CURID, mode: MODE, title: "", updated: Date.now(), data: state };
       lib.items.unshift(e);
@@ -451,6 +456,7 @@
     memStates = { math: null, read: null };
     applyModeChrome();
     state = defaultState();
+    dirty = false;
     CURID = uid();
     lib.items.unshift({ id: CURID, mode: m, title: "", updated: Date.now(), data: state });
     saveLib();
@@ -514,6 +520,21 @@
     });
   }
 
+  function libHead(d) {
+    var t = d.srcType || "";
+    if (t === "train") return "专训题 Topic " + (d.topic || "-");
+    if (t === "freq") return "高频题";
+    if (t === "td") return "TD 单元 " + (d.unitNo || "-");
+    if (t === "real") {
+      var b = [];
+      if (d.year) b.push(d.year + " 年");
+      if (d.month) b.push(d.month + " 月");
+      if (d.paper) b.push(d.paper);
+      return b.join(" ") || "真题模考";
+    }
+    return d.grade || "";
+  }
+
   function fmtDay(t) {
     var d = new Date(t || Date.now());
     return (d.getMonth() + 1) + " 月 " + d.getDate() + " 日";
@@ -534,7 +555,8 @@
       var e = arr[i];
       var pc = e.data && e.data.cards ? e.data.cards.length : 0;
       var bits = [];
-      if (e.data && e.data.grade) bits.push(e.data.grade);
+      var tag = libHead(e.data || {});
+      if (tag) bits.push(tag);
       bits.push(pc + " 张");
       bits.push(fmtDay(e.updated));
       out += '<div class="lib-row">' +
@@ -608,6 +630,7 @@
   });
 
   function save() {
+    dirty = true;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(persist, 400);
   }
@@ -749,16 +772,85 @@
       sanitize(card.text[key]) + "</div>";
   }
 
+  /* ---------------- 数学表头：来源 / Topic / 年月份卷型 / 单元 ---------------- */
+
+  var SRC_TYPES = [
+    { k: "train", t: "专训题" },
+    { k: "freq", t: "高频题" },
+    { k: "real", t: "真题模考" },
+    { k: "td", t: "TD" }
+  ];
+  var MONTHS = ["3", "4", "5", "6", "8", "10", "11", "12"];
+  var PAPERS = ["国际 A 卷", "北美 A 卷", "美国 A 卷"];
+  var YEARS = (function () {
+    var a = [];
+    for (var y = 2026; y >= 2015; y--) a.push(String(y));
+    return a;
+  })();
+  var TOPICS = (function () {
+    var a = [];
+    for (var i = 1; i <= 26; i++) a.push(String(i));
+    return a;
+  })();
+  var UNITS = ["1", "2", "3", "4", "5", "6", "7", "8"];
+
+  function opts(list, cur, suffix) {
+    var h = "";
+    for (var i = 0; i < list.length; i++) {
+      var v = list[i];
+      h += '<option value="' + esc(v) + '"' + (String(cur) === String(v) ? " selected" : "") + ">" +
+        esc(v + (suffix || "")) + "</option>";
+    }
+    return h;
+  }
+
+  function headText() {
+    var t = state.srcType || "real";
+    if (t === "train") return "专训题 · Topic " + (state.topic || "—");
+    if (t === "freq") return "高频题";
+    if (t === "td") return "TD · 单元 " + (state.unitNo || "—");
+    var bits = [];
+    if (state.year) bits.push(state.year + " 年");
+    if (state.month) bits.push(state.month + " 月");
+    if (state.paper) bits.push(state.paper);
+    return bits.length ? bits.join(" ") : "真题模考";
+  }
+
+  function headEdit() {
+    var t = state.srcType || "real";
+    var h = '<label class="doc-f"><span class="doc-k">题目</span>' +
+      '<select class="doc-sel" data-pick="srcType">' +
+      SRC_TYPES.map(function (o) {
+        return '<option value="' + o.k + '"' + (o.k === t ? " selected" : "") + ">" + o.t + "</option>";
+      }).join("") + "</select></label>";
+
+    if (t === "train") {
+      h += '<label class="doc-f"><span class="doc-k">Topic</span>' +
+        '<select class="doc-sel" data-pick="topic">' + opts(TOPICS, state.topic) + "</select></label>";
+    } else if (t === "td") {
+      h += '<label class="doc-f"><span class="doc-k">单元</span>' +
+        '<select class="doc-sel" data-pick="unitNo">' + opts(UNITS, state.unitNo) + "</select></label>";
+    } else if (t === "real") {
+      h += '<label class="doc-f"><span class="doc-k">年数</span>' +
+        '<select class="doc-sel" data-pick="year"><option value="">—</option>' + opts(YEARS, state.year) + "</select></label>";
+      h += '<label class="doc-f"><span class="doc-k">月份</span>' +
+        '<select class="doc-sel" data-pick="month"><option value="">—</option>' + opts(MONTHS, state.month, " 月") + "</select></label>";
+      h += '<label class="doc-f"><span class="doc-k">卷型</span>' +
+        '<select class="doc-sel" data-pick="paper"><option value="">—</option>' + opts(PAPERS, state.paper) + "</select></label>";
+    }
+    return h;
+  }
+
+  function headStatic() {
+    return '<span class="doc-f"><span class="doc-k">题目</span><span class="doc-v">' + esc(headText()) + "</span></span>";
+  }
+
   function sheetHTML(card, i) {
     var L = FORM.labels;
     var H = FORM.hints;
     var cid = card.id;
 
-    var head = (i === 0)
-      ? '<label class="doc-f"><span class="doc-k">真题 · 年数</span><input data-doc="grade" placeholder="如 2023" value="' + esc(state.grade) + '"></label>' +
-        '<label class="doc-f"><span class="doc-k">卷子</span><input data-doc="unit" placeholder="如 美国3月" value="' + esc(state.unit) + '"></label>'
-      : '<span class="doc-f"><span class="doc-k">真题 · 年数</span><span class="doc-v" data-sync="grade">' + esc(state.grade) + "</span></span>" +
-        '<span class="doc-f"><span class="doc-k">卷子</span><span class="doc-v" data-sync="unit">' + esc(state.unit) + "</span></span>";
+    var head = (i === 0) ? headEdit() : headStatic();
 
     var draft = '<div class="c c-draft">' +
       '<div class="c-h"><span class="t-orange">' + esc(L.draft[0]) + '</span> <i class="t-note">' + esc(L.draft[1]) + "</i></div>" +
@@ -1094,8 +1186,7 @@
 
     return '<section class="sheet">' +
       '<div class="doc-head">' +
-      '<span class="doc-f"><span class="doc-k">真题 · 年数</span><span class="doc-v">' + esc(state.grade) + "</span></span>" +
-      '<span class="doc-f"><span class="doc-k">卷子</span><span class="doc-v">' + esc(state.unit) + "</span></span>" +
+      '<span class="doc-f"><span class="doc-k">题目</span><span class="doc-v">' + esc(headText()) + "</span></span>" +
       "</div>" +
       '<div class="cols">' +
       '<div class="col left">' +
@@ -1549,6 +1640,14 @@
   window.addEventListener("scroll", function () {
     if (mbarFor) placeMbar();
   }, { passive: true });
+
+  pages.addEventListener("change", function (e) {
+    var sel = e.target.closest ? e.target.closest("[data-pick]") : null;
+    if (!sel) return;
+    state[sel.getAttribute("data-pick")] = sel.value;
+    save();
+    if (sel.getAttribute("data-pick") === "srcType") renderAll();
+  });
 
   pages.addEventListener("click", function (e) {
     var sb = e.target.closest("[data-solmode]");
