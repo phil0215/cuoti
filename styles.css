@@ -1525,3 +1525,25 @@ body.mode-read .p-desmos{display:none}
   .titlewrap{left:188px; max-width:calc(100vw - 200px)}
   .title-input{width:calc(100vw - 200px)}
 }
+
+/* 保存按钮：导出旁边，别抢主按钮 */
+.btn.save{
+  border-color:rgba(120,150,210,.38);
+  color:#3d6aa8;
+  background:rgba(120,150,210,.08);
+}
+.btn.save:hover{background:rgba(120,150,210,.14); border-color:rgba(120,150,210,.55)}
+.btn.save.done{border-color:rgba(96,160,120,.5); color:#3f7f5c; background:rgba(96,160,120,.12)}
+
+/* 手机上多了一个保存，把底部这一排收紧一点，别让字换行 */
+@media screen and (max-width:820px){
+  .bar #saveBtn{flex:0 0 auto; padding:11px 12px}
+}
+@media screen and (max-width:560px){
+  .bar{gap:6px; padding-left:10px; padding-right:10px}
+  .bar .btn{padding:10px 9px; font-size:13px; white-space:nowrap}
+  .bar #exportBtn{min-width:62px; padding:10px 12px}
+  .bar .countunit{display:none}
+  .bar .count{width:36px; height:38px; font-size:13px}
+  .addgrp{gap:4px}
+}
