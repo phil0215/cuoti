@@ -3253,6 +3253,121 @@
     if (e.key === "Escape" && importPanel && !importPanel.hidden) closeImport();
   });
 
+  /* ---------------- 反馈 ---------------- */
+
+  var FB_STORE = "cuoti:fb:v1";
+  var FB_REPO = "phil0215/cuoti";
+  var fbPanel = document.getElementById("fbPanel");
+  var fbMask = document.getElementById("fbMask");
+  var fbText = document.getElementById("fbText");
+  var fbKind = "bug";
+  var KIND_LABEL = { bug: "哪里不对", idea: "想要的功能", other: "其他" };
+
+  function fbOpen() {
+    if (!fbPanel) return;
+    try {
+      var last = localStorage.getItem(FB_STORE + ":draft");
+      if (last && fbText && !fbText.value) fbText.value = last;
+    } catch (e) {}
+    fbPanel.hidden = false;
+    if (fbMask) fbMask.hidden = false;
+    setTimeout(function () { if (fbText) fbText.focus(); }, 80);
+  }
+
+  function fbClose() {
+    if (fbPanel) fbPanel.hidden = true;
+    if (fbMask) fbMask.hidden = true;
+  }
+
+  function fbPayload() {
+    var body = (fbText ? fbText.value : "").trim();
+    if (!body) return null;
+    return {
+      kind: fbKind,
+      text: body,
+      time: new Date().toISOString().slice(0, 16).replace("T", " "),
+      mode: MODE === "read" ? "阅读" : "数学",
+      page: location.pathname,
+      ua: navigator.userAgent
+    };
+  }
+
+  function fbStore(p) {
+    try {
+      var list = JSON.parse(localStorage.getItem(FB_STORE) || "[]");
+      if (!Array.isArray(list)) list = [];
+      list.unshift(p);
+      localStorage.setItem(FB_STORE, JSON.stringify(list.slice(0, 20)));
+      localStorage.removeItem(FB_STORE + ":draft");
+    } catch (e) {}
+  }
+
+  if (document.getElementById("fbBtn")) {
+    document.getElementById("fbBtn").addEventListener("click", fbOpen);
+  }
+  if (document.getElementById("fbClose")) {
+    document.getElementById("fbClose").addEventListener("click", fbClose);
+  }
+  if (fbMask) fbMask.addEventListener("click", fbClose);
+  if (fbPanel) {
+    fbPanel.addEventListener("click", function (e) {
+      var k = e.target.closest ? e.target.closest("[data-kind]") : null;
+      if (!k) return;
+      fbKind = k.getAttribute("data-kind");
+      Array.prototype.forEach.call(fbPanel.querySelectorAll("[data-kind]"), function (b) {
+        b.classList.toggle("on", b === k);
+      });
+    });
+  }
+
+  if (fbText) {
+    fbText.addEventListener("input", function () {
+      try { localStorage.setItem(FB_STORE + ":draft", fbText.value); } catch (e) {}
+    });
+  }
+
+  if (document.getElementById("fbSend")) {
+    document.getElementById("fbSend").addEventListener("click", function () {
+      var p = fbPayload();
+      if (!p) { alert("先写两句吧，空白我这边收不到。"); return; }
+      fbStore(p);
+      var title = "[反馈] " + KIND_LABEL[p.kind] + " · " + p.text.slice(0, 24).replace(/\s+/g, " ");
+      var body = p.text + "\n\n---\n时间：" + p.time + "\n模式：" + p.mode +
+        "\n页面：" + p.page + "\n浏览器：" + p.ua;
+      var url = "https://github.com/" + FB_REPO + "/issues/new?title=" +
+        encodeURIComponent(title) + "&body=" + encodeURIComponent(body) +
+        "&labels=" + encodeURIComponent("反馈");
+      var w = window.open(url, "_blank");
+      if (!w) location.href = url;
+      if (fbText) fbText.value = "";
+      try { localStorage.removeItem(FB_STORE + ":draft"); } catch (e) {}
+      fbClose();
+    });
+  }
+
+  if (document.getElementById("fbCopy")) {
+    document.getElementById("fbCopy").addEventListener("click", function () {
+      var p = fbPayload();
+      if (!p) { alert("先写两句吧。"); return; }
+      var txt = "【" + KIND_LABEL[p.kind] + "】" + p.text + "\n（" + p.time + " · " + p.mode + "模式）";
+      var done = function () {
+        var btn = document.getElementById("fbCopy");
+        var o = btn.textContent;
+        btn.textContent = "已复制";
+        setTimeout(function () { btn.textContent = o; }, 1200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(done, function () { alert(txt); });
+      } else {
+        try {
+          fbText.select();
+          document.execCommand("copy");
+          done();
+        } catch (e) { alert(txt); }
+      }
+    });
+  }
+
   /* ---------------- 启动 ---------------- */
 
   try { if (localStorage.getItem(MODE_STORE) === "read") MODE = "read"; } catch (e) {}
