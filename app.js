@@ -2030,6 +2030,14 @@
     }));
   }
 
+  function everyCardBlank() {
+    if (!state.cards.length) return true;
+    for (var i = 0; i < state.cards.length; i++) {
+      if (!cardIsBlank(state.cards[i])) return false;
+    }
+    return true;
+  }
+
   function collectPages(builder) {
     (builder || buildPrint)();
     var root = document.getElementById("print-root");
@@ -2056,8 +2064,8 @@
           var h = Math.max(Math.ceil(raw) + 10, 440);
           var hc = Math.ceil(sh.getBoundingClientRect().height);
           h = Math.max(hc, Math.ceil(mh)) + 10;
-          /* 阅读没有算式，空页也要给足整张纸，方便手写/贴图 */
-          if (MODE === "read") h = Math.max(h, A4H - PAD * 2);
+          /* 阅读的空模板给整张纸方便打印；已经有内容的按内容裁高，别留一截空白 */
+          if (MODE === "read" && everyCardBlank()) h = Math.max(h, A4H - PAD * 2);
           return { node: sh, h: h };
         }
         return { node: sh, h: Math.ceil(Math.max(raw, A4H - PAD * 2)) };
@@ -2578,28 +2586,46 @@
   }
 
   /* 把一页的文字按行拼回来（PDF 里文字是散的点，得自己排版） */
+  /* 返回 { text, lines:[{y,str}] }；y 是 PDF 坐标（从页面底部量） */
   function pageText(page) {
     return page.getTextContent({ normalizeWhitespace: true }).then(function (tc) {
       var items = (tc.items || []).filter(function (i) {
         return i && typeof i.str === "string" && i.str.trim();
       });
-      if (!items.length) return "";
+      if (!items.length) return { text: "", lines: [] };
       var rows = {};
       items.forEach(function (it) {
         var y = Math.round(it.transform[5] / 4) * 4;
         (rows[y] = rows[y] || []).push(it);
       });
       var ys = Object.keys(rows).map(Number).sort(function (a, b) { return b - a; });
-      var lines = ys.map(function (y) {
-        return rows[y]
-          .sort(function (a, b) { return a.transform[4] - b.transform[4]; })
-          .map(function (i) { return i.str; })
-          .join(" ")
-          .replace(/\s+/g, " ")
-          .trim();
-      }).filter(Boolean);
-      return joinParagraph(lines).join("\n");
-    }).catch(function () { return ""; });
+      var raw = ys.map(function (y) {
+        return {
+          y: y,
+          str: rows[y]
+            .sort(function (a, b) { return a.transform[4] - b.transform[4]; })
+            .map(function (i) { return i.str; })
+            .join(" ")
+            .replace(/\s+/g, " ")
+            .trim()
+        };
+      }).filter(function (o) { return o.str; });
+
+      var merged = [];
+      raw.forEach(function (o) {
+        var prev = merged.length ? merged[merged.length - 1] : null;
+        if (prev && /[a-z,;]$/.test(prev.str) && /^[a-z(]/.test(o.str)) {
+          prev.str = prev.str + " " + o.str;
+        } else {
+          merged.push({ y: o.y, str: o.str });
+        }
+      });
+
+      return {
+        text: merged.map(function (o) { return o.str; }).join("\n"),
+        lines: merged
+      };
+    }).catch(function () { return { text: "", lines: [] }; });
   }
 
   /* PDF 一行一行吐字，句子常被折断；把小写接小写的两行缝回去 */
@@ -2615,6 +2641,39 @@
       }
     }
     return out;
+  }
+
+  /* 只保留上面 keep 比例的部分（keep=1 就是整张） */
+  function cropTop(url, keep) {
+    if (!keep || keep >= 0.995) return Promise.resolve(url);
+    return new Promise(function (res) {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth;
+          var h = Math.max(20, Math.round(img.naturalHeight * keep));
+          var c = document.createElement("canvas");
+          c.width = w;
+          c.height = h;
+          var g = c.getContext("2d");
+          g.fillStyle = "#fff";
+          g.fillRect(0, 0, w, h);
+          g.imageSmoothingQuality = "high";
+          g.drawImage(img, 0, 0, w, h, 0, 0, w, h);
+          res(c.toDataURL("image/jpeg", 0.92));
+        } catch (e) { res(url); }
+      };
+      img.onerror = function () { res(url); };
+      img.src = url;
+    });
+  }
+
+  /* 答案 / 解析 从这一行往上就切掉，图里只留题目和选项 */
+  function answerLineY(lines) {
+    for (var i = 0; i < lines.length; i++) {
+      if (/^(?:正确答案|答案|answer)\s*[:：]/i.test(lines[i].str)) return lines[i].y;
+    }
+    return null;
   }
 
   /* 从一页文字里认出选项、答案、解析 */
@@ -2643,11 +2702,12 @@
     return out;
   }
 
-  function cardFromPage(url, f) {
+  function cardFromPage(url, blankUrl, f) {
     var c = emptyCard();
+    var b = blankUrl || url;
     if (MODE === "read") {
       c.images.board = [url];
-      c.images.blank = [url];
+      c.images.blank = [b];
       if (f.key && f.opts[f.key]) {
         c.text.right = f.key + ". " + f.opts[f.key];
         c.text.wrongopt = f.order.filter(function (k) { return k !== f.key; })
@@ -2655,14 +2715,12 @@
       } else if (f.order.length) {
         c.text.wrongopt = f.order.map(function (k) { return k + ". " + f.opts[k]; }).join("\n");
       }
-      if (f.expl) c.text.solution = esc(f.expl).replace(/\n/g, "<br>");
     } else {
       c.images.draft = [url];
-      c.images.blank = [url];
+      c.images.blank = [b];
       if (f.key) {
         c.text.answer = (f.opts[f.key] && f.opts[f.key].length <= 28) ? f.opts[f.key] : f.key;
       }
-      if (f.expl) c.text.solution = esc(f.expl).replace(/\n/g, "<br>");
     }
     return c;
   }
@@ -2708,15 +2766,33 @@
               g.fillRect(0, 0, cv.width, cv.height);
 
               var txtP = pageText(page);
+              var pageH = (page.view && page.view[3] - page.view[1]) || 0;
 
               return page.render({ canvasContext: g, viewport: vp, background: "#fff" }).promise.then(function () {
-                var url = cv.toDataURL("image/jpeg", 0.9);
-                cv.width = 0;
-                cv.height = 0;
-                return trimEdge(url);
-              }).then(function (u) {
                 return txtP.then(function (t) {
-                  made.push({ url: u, f: fieldsFromText(t) });
+                  var f = fieldsFromText(t.text);
+
+                  /* 原题 = 整页；空题 = 把答案和解析那块涂白，重做时看不见答案 */
+                  var full = cv.toDataURL("image/jpeg", 0.9);
+                  var blank = full;
+
+                  var ay = answerLineY(t.lines);
+                  if (ay != null && pageH) {
+                    var yImg = Math.round((1 - ay / pageH) * cv.height) - Math.round(cv.height * 0.02);
+                    yImg = Math.max(0, Math.min(cv.height - 8, yImg));
+                    if (yImg > cv.height * 0.18) {
+                      g.fillStyle = "#fff";
+                      g.fillRect(0, yImg, cv.width, cv.height - yImg);
+                      blank = cv.toDataURL("image/jpeg", 0.9);
+                    }
+                  }
+
+                  cv.width = 0;
+                  cv.height = 0;
+
+                  return Promise.all([trimEdge(full), trimEdge(blank)]).then(function (pair) {
+                    made.push({ url: pair[0], blankUrl: pair[1], f: f });
+                  });
                 });
               });
             });
@@ -2726,7 +2802,7 @@
       return seq.then(function () { return { total: total, from: from, to: to }; });
     }).then(function (info) {
       if (!made.length) throw new Error("一页都没渲染出来");
-      var cards = made.map(function (it) { return cardFromPage(it.url, it.f); });
+      var cards = made.map(function (it) { return cardFromPage(it.url, it.blankUrl, it.f); });
       pushImported(cards);
       closeImport();
 
@@ -2739,7 +2815,7 @@
       var tips = [];
       if (nAns) tips.push("答案 " + nAns + " 个");
       if (MODE === "read" && nOpt) tips.push("选项 " + nOpt + " 组");
-      if (nExpl) tips.push("解析 " + nExpl + " 段");
+      if (nExpl) tips.push("解析 " + nExpl + " 段（留在原 PDF，没抄进卡）");
       var msg = "导入 " + cards.length + " 页" + (tips.length ? "，已填 " + tips.join(" / ") : "（没提取到文字，只出了图）");
       if (info.total > info.to) msg += "；全份共 " + info.total + " 页";
       toast(msg, 4200);
