@@ -20,7 +20,7 @@
   var ROOT = rootPath().replace(/\/$/, "");
   window.__ROOT = ROOT;
 
-  var BUILD = "20261211ar";
+  var BUILD = "20261211as";
   window.__BUILD = BUILD;
 
   try {
@@ -71,8 +71,8 @@
   };
 })();
 </script>
-<link rel="stylesheet" href="../styles.min.css?v=20261211ar">
-<link rel="stylesheet" href="../print.min.css?v=20261211ar">
+<link rel="stylesheet" href="../styles.min.css?v=20261211as">
+<link rel="stylesheet" href="../print.min.css?v=20261211as">
 <script>
 /* 路由把地址改成 /cuoti/math（没有尾斜杠）后，相对路径会往上多跳一级，
    所以这里在 head 就把导出样式的绝对地址记下来，导出时用这个 */
@@ -178,6 +178,18 @@ window.__PRINT_CSS = (function () {
   <span class="setbtn-dot"><i></i><i></i><i></i></span>
   <span class="setbtn-t">功能</span>
 </button>
+
+<button class="stdbtn" id="stdBtn" type="button" aria-label="阅读错题本标准" hidden>标准</button>
+
+<div class="lib-mask" id="stdMask" hidden></div>
+
+<div class="panel panel-wide std-panel" id="stdPanel" hidden>
+  <div class="lib-head">
+    <h3>阅读错题本标准 <i class="std-cap">满分 25</i></h3>
+    <button class="lib-x" id="stdClose" type="button" aria-label="关闭">×</button>
+  </div>
+  <div class="std-body" id="stdBody"></div>
+</div>
 
 
 <div class="fb-mask" id="fbMask" hidden></div>
@@ -392,7 +404,7 @@ window.__PRINT_CSS = (function () {
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="../config.min.js?v=20261211ar"></script>
-<script id="appjs" src="../app.min.js?v=20261211ar" onerror="window.__appFail()"></script>
+<script src="../config.min.js?v=20261211as"></script>
+<script id="appjs" src="../app.min.js?v=20261211as" onerror="window.__appFail()"></script>
 </body>
 </html>
