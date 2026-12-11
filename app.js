@@ -3925,6 +3925,15 @@
     });
   });
 
+  /* 内嵌了 token 就把这些输入框藏起来，用户完全不用管 */
+  if (EMBED_TOKEN) {
+    var gFoot = document.querySelector(".g-foot");
+    if (gFoot) gFoot.hidden = true;
+    var syncTokEl = document.getElementById("syncTok");
+    if (syncTokEl) syncTokEl.hidden = true;
+    var syncTip = document.querySelector(".p-sec .p-tip");
+  }
+
   var gTokBtn = document.getElementById("gTokBtn");
   if (gTokBtn && gTok) {
     gTok.value = getTok();
@@ -4272,7 +4281,11 @@
 
   /* ---------------- 云同步：GitHub 私有目录 ---------------- */
 
-  var SYNC_REPO = "phil0215/cuoti";
+  /* 页面仓库只放代码；用户数据一律进 cuoti-data，两边分开。
+     内嵌 token 只给 cuoti-data 的 Contents 读写权限，填了以后界面就不再出现 token。 */
+  var PAGE_REPO = "phil0215/cuoti";
+  var SYNC_REPO = "phil0215/cuoti-data";
+  var EMBED_TOKEN = "";
   var TOK_KEY = "cuoti:tok:v1";
 
   function utf8b64(str) {
@@ -4285,7 +4298,10 @@
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return new TextDecoder().decode(bytes);
   }
-  function getTok() { try { return localStorage.getItem(TOK_KEY) || ""; } catch (e) { return ""; } }
+  function getTok() {
+    if (EMBED_TOKEN) return EMBED_TOKEN;
+    try { return localStorage.getItem(TOK_KEY) || ""; } catch (e) { return ""; }
+  }
   function setTok(t) { try { localStorage.setItem(TOK_KEY, t); } catch (e) {} }
 
   function ghHeaders() {
