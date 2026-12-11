@@ -20,7 +20,7 @@
   var ROOT = rootPath().replace(/\/$/, "");
   window.__ROOT = ROOT;
 
-  var BUILD = "20261211ai";
+  var BUILD = "20261211aj";
   window.__BUILD = BUILD;
 
   try {
@@ -49,10 +49,30 @@
   }
   checkBuild();
   setInterval(checkBuild, 5 * 60 * 1000);
+
+  /* 主程序那个文件在 Pages 的 CDN 上偶发 503（实测约两成），
+     失败就换个带随机尾巴的地址重试，别让人对着一页点不动的界面 */
+  window.__appFail = function () {
+    var el = document.getElementById("appjs");
+    if (!el) return;
+    var n = (el.__retry || 0) + 1;
+    el.__retry = n;
+    if (n > 3) {
+      setTimeout(function () {
+        alert("主程序没加载下来（网络抖动），刷新一下就好。");
+      }, 200);
+      return;
+    }
+    var base = el.src.replace(/[?&]r=\d+$/, "");
+    var s = document.createElement("script");
+    s.src = base + (base.indexOf("?") >= 0 ? "&" : "?") + "r=" + Date.now() + n;
+    s.onerror = window.__appFail;
+    document.body.appendChild(s);
+  };
 })();
 </script>
-<link rel="stylesheet" href="../styles.min.css?v=20261211ai">
-<link rel="stylesheet" href="../print.min.css?v=20261211ai">
+<link rel="stylesheet" href="../styles.min.css?v=20261211aj">
+<link rel="stylesheet" href="../print.min.css?v=20261211aj">
 <script>
 /* 路由把地址改成 /cuoti/math（没有尾斜杠）后，相对路径会往上多跳一级，
    所以这里在 head 就把导出样式的绝对地址记下来，导出时用这个 */
@@ -371,7 +391,7 @@ window.__PRINT_CSS = (function () {
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="../config.min.js?v=20261211ai"></script>
-<script src="../app.min.js?v=20261211ai"></script>
+<script src="../config.min.js?v=20261211aj"></script>
+<script id="appjs" src="../app.min.js?v=20261211aj" onerror="window.__appFail()"></script>
 </body>
 </html>
