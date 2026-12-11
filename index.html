@@ -19,7 +19,7 @@
   var ROOT = rootPath().replace(/\/$/, "");
   window.__ROOT = ROOT;
 
-  var BUILD = "20261211ac";
+  var BUILD = "20261211ad";
   window.__BUILD = BUILD;
 
   try {
@@ -46,8 +46,8 @@
   } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="styles.css?v=20261211ac">
-<link rel="stylesheet" href="print.css?v=20261211ac">
+<link rel="stylesheet" href="styles.css?v=20261211ad">
+<link rel="stylesheet" href="print.css?v=20261211ad">
 </head>
 <body>
 
@@ -247,7 +247,7 @@
       <button class="p-btn" id="bkUp" type="button">备份到文件</button>
       <button class="p-btn" id="bkDown" type="button">从备份恢复</button>
     </div>
-    <input type="file" id="bkFile" accept=".json,application/json" hidden>
+    <input type="file" id="bkFile" accept=".json,.gz,application/json,application/gzip" hidden>
     <div class="p-tip">备份把错题、手写、错因库打包成一个文件下载，放网盘或者拷到另一台设备都行。恢复是合并，重复的题自动跳过，不会覆盖你现在的东西。</div>
   </div>
 
@@ -363,7 +363,7 @@
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="config.js?v=20261211ac"></script>
-<script src="app.js?v=20261211ac"></script>
+<script src="config.js?v=20261211ad"></script>
+<script src="app.js?v=20261211ad"></script>
 </body>
 </html>
