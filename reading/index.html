@@ -20,7 +20,7 @@
   var ROOT = rootPath().replace(/\/$/, "");
   window.__ROOT = ROOT;
 
-  var BUILD = "20261211ag";
+  var BUILD = "20261211ah";
   window.__BUILD = BUILD;
 
   try {
@@ -51,8 +51,16 @@
   setInterval(checkBuild, 5 * 60 * 1000);
 })();
 </script>
-<link rel="stylesheet" href="../styles.min.css?v=20261211ag">
-<link rel="stylesheet" href="../print.min.css?v=20261211ag">
+<link rel="stylesheet" href="../styles.min.css?v=20261211ah">
+<link rel="stylesheet" href="../print.min.css?v=20261211ah">
+<script>
+/* 路由把地址改成 /cuoti/math（没有尾斜杠）后，相对路径会往上多跳一级，
+   所以这里在 head 就把导出样式的绝对地址记下来，导出时用这个 */
+window.__PRINT_CSS = (function () {
+  var l = document.querySelector('link[href*="print"]');
+  return l ? l.href : "";
+})();
+</script>
 </head>
 <body>
 
@@ -363,7 +371,7 @@
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="../config.min.js?v=20261211ag"></script>
-<script src="../app.min.js?v=20261211ag"></script>
+<script src="../config.min.js?v=20261211ah"></script>
+<script src="../app.min.js?v=20261211ah"></script>
 </body>
 </html>
