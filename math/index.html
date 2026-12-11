@@ -20,7 +20,7 @@
   var ROOT = rootPath().replace(/\/$/, "");
   window.__ROOT = ROOT;
 
-  var BUILD = "20261211bm";
+  var BUILD = "20261211bn";
   window.__BUILD = BUILD;
 
   try {
@@ -91,8 +91,8 @@
   } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="../styles.min.css?v=20261211bm">
-<link rel="stylesheet" href="../print.min.css?v=20261211bm">
+<link rel="stylesheet" href="../styles.min.css?v=20261211bn">
+<link rel="stylesheet" href="../print.min.css?v=20261211bn">
 <script>
 /* 路由把地址改成 /cuoti/math（没有尾斜杠）后，相对路径会往上多跳一级，
    所以这里在 head 就把导出样式的绝对地址记下来，导出时用这个 */
@@ -181,10 +181,20 @@ window.__PRINT_CSS = (function () {
 
     <p class="home-note">只存在这台设备 · 换设备用设置里的备份文件</p>
     <div class="home-links">
-      <button class="fb-link" id="homeSet" type="button">设置</button>
-      <span class="home-dot">·</span>
       <button class="fb-link" id="fbBtn" type="button">用着不顺手？说一句</button>
     </div>
+  </div>
+
+  <!-- 常驻在右下角，一眼就能看见：回收站、设置 -->
+  <div class="home-fab">
+    <button class="fab" id="fabTrash" type="button" aria-label="回收站">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 7h14.8M9.6 7V5.7c0-.6.5-1.1 1.1-1.1h2.6c.6 0 1.1.5 1.1 1.1V7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M6.7 7l.8 11.1c.1.9.8 1.6 1.7 1.6h5.6c.9 0 1.6-.7 1.7-1.6L17.3 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M10.5 10.6v6M13.5 10.6v6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span>回收站</span>
+    </button>
+    <button class="fab" id="fabSet" type="button" aria-label="设置">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M19.2 12c0-.4 0-.8-.1-1.2l1.7-1.3-1.7-2.9-2 .8c-.6-.5-1.3-.9-2-1.2l-.3-2.1h-3.4l-.3 2.1c-.7.3-1.4.7-2 1.2l-2-.8-1.7 2.9L7 10.8c-.1.4-.1.8-.1 1.2s0 .8.1 1.2l-1.7 1.3 1.7 2.9 2-.8c.6.5 1.3.9 2 1.2l.3 2.1h3.4l.3-2.1c.7-.3 1.4-.7 2-1.2l2 .8 1.7-2.9-1.7-1.3c.1-.4.1-.8.1-1.2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      <span>设置</span>
+    </button>
   </div>
 </div>
 
@@ -486,7 +496,7 @@ window.__PRINT_CSS = (function () {
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="../config.min.js?v=20261211bm"></script>
-<script id="appjs" src="../app.min.js?v=20261211bm" onerror="window.__appFail()"></script>
+<script src="../config.min.js?v=20261211bn"></script>
+<script id="appjs" src="../app.min.js?v=20261211bn" onerror="window.__appFail()"></script>
 </body>
 </html>
