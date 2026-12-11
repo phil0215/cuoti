@@ -20,7 +20,7 @@
   var ROOT = rootPath().replace(/\/$/, "");
   window.__ROOT = ROOT;
 
-  var BUILD = "20261211ba";
+  var BUILD = "20261211bb";
   window.__BUILD = BUILD;
 
   try {
@@ -71,8 +71,28 @@
   };
 })();
 </script>
-<link rel="stylesheet" href="styles.min.css?v=20261211ba">
-<link rel="stylesheet" href="print.min.css?v=20261211ba">
+<script>
+/* 先把主题定下来再画第一帧，不然深色模式下会闪一下白 */
+(function () {
+  try {
+    var o = JSON.parse(localStorage.getItem("cuoti:look:v1") || "{}");
+    var t = o.theme || "auto";
+    var de = document.documentElement;
+    if (t === "dark" || t === "light") de.setAttribute("data-theme", t);
+    var dark = t === "dark" || (t === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    var bg = dark ? o.bgDark : o.bgLight;
+    if (bg && /^#[0-9a-fA-F]{6}$/.test(bg)) {
+      var r = parseInt(bg.slice(1, 3), 16), g = parseInt(bg.slice(3, 5), 16), b = parseInt(bg.slice(5, 7), 16);
+      var s = de.style;
+      s.setProperty("--ui-bg", bg);
+      s.setProperty("--bar", "rgba(" + r + "," + g + "," + b + ",.93)");
+      s.setProperty("--ui-fg", (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62 ? "#16161a" : "#eceded");
+    }
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="styles.min.css?v=20261211bb">
+<link rel="stylesheet" href="print.min.css?v=20261211bb">
 <script>
 /* 路由把地址改成 /cuoti/math（没有尾斜杠）后，相对路径会往上多跳一级，
    所以这里在 head 就把导出样式的绝对地址记下来，导出时用这个 */
@@ -160,7 +180,11 @@ window.__PRINT_CSS = (function () {
     </button>
 
     <p class="home-note">只存在这台设备 · 换设备用设置里的备份文件</p>
-    <button class="fb-link" id="fbBtn" type="button">用着不顺手？说一句</button>
+    <div class="home-links">
+      <button class="fb-link" id="homeSet" type="button">设置</button>
+      <span class="home-dot">·</span>
+      <button class="fb-link" id="fbBtn" type="button">用着不顺手？说一句</button>
+    </div>
   </div>
 </div>
 
@@ -245,7 +269,12 @@ window.__PRINT_CSS = (function () {
 <div class="panel" id="lookPanel" hidden>
   <div class="p-head">
     <b>功能</b>
-    <button class="p-x" id="panelClose" type="button" aria-label="关闭">✕</button>
+    <div class="p-head-r">
+      <button class="p-gear" id="openSet" type="button" aria-label="设置" title="设置">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M19.2 12c0-.4 0-.8-.1-1.2l1.7-1.3-1.7-2.9-2 .8c-.6-.5-1.3-.9-2-1.2l-.3-2.1h-3.4l-.3 2.1c-.7.3-1.4.7-2 1.2l-2-.8-1.7 2.9L7 10.8c-.1.4-.1.8-.1 1.2s0 .8.1 1.2l-1.7 1.3 1.7 2.9 2-.8c.6.5 1.3.9 2 1.2l.3 2.1h3.4l.3-2.1c.7-.3 1.4-.7 2-1.2l2 .8 1.7-2.9-1.7-1.3c.1-.4.1-.8.1-1.2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="p-x" id="panelClose" type="button" aria-label="关闭">✕</button>
+    </div>
   </div>
 
   <div class="p-sec">
@@ -280,6 +309,35 @@ window.__PRINT_CSS = (function () {
     <div class="ink-row" id="inkRow"></div>
   </div>
 
+  <div class="p-sec p-last p-note-sec">
+    <div class="p-note">不联网也能用：所有内容只存在这台设备的浏览器里。换设备就靠上面那个备份文件。</div>
+  </div>
+
+</div>
+
+
+<div class="panel panel-wide set-panel" id="setPanel" hidden>
+  <div class="p-head">
+    <b>设置</b>
+    <button class="p-x" id="setClose" type="button" aria-label="关闭">✕</button>
+  </div>
+
+  <div class="p-sec">
+    <div class="p-label">外观</div>
+    <div class="opt-row" id="themeRow">
+      <button class="opt" type="button" data-theme-opt="auto">跟随系统</button>
+      <button class="opt" type="button" data-theme-opt="light">浅色</button>
+      <button class="opt" type="button" data-theme-opt="dark">深色</button>
+    </div>
+    <div class="p-tip">深色模式只是界面变暗，错题卡上那层纸还是原来那张；导出 PDF 也永远是白纸，不受这里影响。</div>
+  </div>
+
+  <div class="p-sec">
+    <div class="p-label">页面背景</div>
+    <div class="ink-row bg-row" id="bgRow"></div>
+    <div class="p-tip">只改最外面这一层底色。错题卡本身的纸色在「功能 → 模板」里单独调。</div>
+  </div>
+
   <div class="p-sec">
     <label class="sw-row">
       <span>打开时自动接上上次写的内容</span>
@@ -304,12 +362,16 @@ window.__PRINT_CSS = (function () {
     <div class="p-tip">备份把错题、手写、错因库打包成一个文件下载，放网盘或者拷到另一台设备都行。恢复是合并，重复的题自动跳过，不会覆盖你现在的东西。</div>
   </div>
 
+  <div class="p-sec">
+    <div class="p-label">清理</div>
+    <button class="p-btn" id="clearCache" type="button">清理缓存</button>
+    <div class="p-tip">把已经不用的图片、手写痕迹和过期回收站扫一遍删掉，错题一道都不会少。浏览器提示空间不够的时候先点这个。</div>
+  </div>
+
   <div class="p-sec p-last p-note-sec">
     <div class="p-note">不联网也能用：所有内容只存在这台设备的浏览器里。换设备就靠上面那个备份文件。</div>
   </div>
-
 </div>
-
 
 <div class="panel panel-wide" id="importPanel" hidden>
   <div class="p-head">
@@ -403,7 +465,7 @@ window.__PRINT_CSS = (function () {
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="config.min.js?v=20261211ba"></script>
-<script id="appjs" src="app.min.js?v=20261211ba" onerror="window.__appFail()"></script>
+<script src="config.min.js?v=20261211bb"></script>
+<script id="appjs" src="app.min.js?v=20261211bb" onerror="window.__appFail()"></script>
 </body>
 </html>
