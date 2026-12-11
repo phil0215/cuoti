@@ -19,7 +19,7 @@
   var ROOT = rootPath().replace(/\/$/, "");
   window.__ROOT = ROOT;
 
-  var BUILD = "20261211ab";
+  var BUILD = "20261211ac";
   window.__BUILD = BUILD;
 
   try {
@@ -46,37 +46,10 @@
   } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="styles.css?v=20261211ab">
-<link rel="stylesheet" href="print.css?v=20261211ab">
+<link rel="stylesheet" href="styles.css?v=20261211ac">
+<link rel="stylesheet" href="print.css?v=20261211ac">
 </head>
 <body>
-
-<div class="gate" id="gate" hidden>
-  <div class="gate-card">
-    <div class="home-mark">错</div>
-    <h1 class="gate-title">错题本</h1>
-    <p class="gate-sub">一道题，一页纸。</p>
-
-    <div class="gate-tabs" role="tablist">
-      <button class="gate-tab on" data-gate="in" type="button" role="tab">登录</button>
-      <button class="gate-tab" data-gate="up" type="button" role="tab">注册</button>
-    </div>
-
-    <form class="gate-form" id="gateForm" autocomplete="on">
-      <label class="g-f"><span>用户名</span><input id="gName" maxlength="16" autocomplete="username" spellcheck="false"></label>
-      <label class="g-f g-up"><span>邮箱</span><input id="gEmail" type="email" autocomplete="email" spellcheck="false"></label>
-      <label class="g-f"><span>密码</span><input id="gPass" type="password" autocomplete="current-password"></label>
-      <button class="g-submit" id="gGo" type="submit">登录</button>
-    </form>
-
-    <div class="g-msg" id="gMsg"></div>
-
-    <div class="g-foot">
-      <button class="g-link" id="gTokBtn" type="button">这台设备还没接仓库？填 token</button>
-      <input class="g-tok" id="gTok" type="password" placeholder="GitHub token（只存这台设备，用来注册和保存）" hidden>
-    </div>
-  </div>
-</div>
 
 <div class="home" id="home">
   <div class="home-wrap">
@@ -153,7 +126,7 @@
       <span class="libbar-go" aria-hidden="true">→</span>
     </button>
 
-    <p class="home-note">默认只存在这台设备 · 跨设备用设置里的云同步</p>
+    <p class="home-note">只存在这台设备 · 换设备用设置里的备份文件</p>
     <button class="fb-link" id="fbBtn" type="button">用着不顺手？说一句</button>
   </div>
 </div>
@@ -173,21 +146,6 @@
   <span class="setbtn-t">功能</span>
 </button>
 
-
-<div class="acc-mask" id="accMask" hidden></div>
-
-<div class="panel panel-wide acc-panel" id="accPanel" hidden>
-  <div class="lib-head">
-    <h3>账户</h3>
-    <button class="lib-x" id="accClose" type="button" aria-label="关闭">×</button>
-  </div>
-  <div class="acc-list" id="accList"></div>
-  <div class="acc-new">
-    <input class="acc-in" id="accNewName" type="text" maxlength="16" placeholder="新账户名字，比如 小李">
-    <input class="acc-in" id="accNewPass" type="password" maxlength="32" placeholder="密码（可以不设）">
-    <button class="btn primary" id="accCreate" type="button">新建</button>
-  </div>
-</div>
 
 <div class="fb-mask" id="fbMask" hidden></div>
 
@@ -272,31 +230,31 @@
     <div class="p-tip">默认开：刷新页面、更新代码后内容都还在；关掉则每次都是全新一张</div>
   </div>
 
-  <div class="p-sec">
-    <div class="p-label">账户<span class="p-val" id="accName">本机</span></div>
-    <button class="p-btn" id="accBtn" type="button">切换 / 新建账户</button>
-    <button class="p-btn p-quiet" id="logoutBtn" type="button">退出登录</button>
-    <div class="p-tip">每个账户的错题分开存，换个人用这台设备不会互相看到。</div>
-  </div>
-
   <div class="p-sec p-desmos">
     <button class="p-btn" id="desmosBtn" type="button">打开 Desmos（分屏）</button>
     <div class="p-tip">CollegeBoard 版，开在右边，拖中间那条线能调两边的大小</div>
   </div>
 
   <div class="p-sec">
-    <div class="p-label">云同步<span class="p-val" id="syncState">没连</span></div>
-    <input class="acc-in sync-in" id="syncTok" type="password" autocomplete="off" placeholder="GitHub token（只存这台设备）">
+    <div class="p-label">本机占用<span class="p-val" id="storeState">—</span></div>
+    <div class="store-bar"><i id="storeFill"></i></div>
+    <div class="p-tip" id="storeTip">错题和手写都存在这台设备的浏览器里。浏览器一般给几个 G，够放上千张手写图。</div>
+  </div>
+
+  <div class="p-sec">
+    <div class="p-label">备份</div>
     <div class="sync-row">
-      <button class="p-btn" id="syncUp" type="button">上传</button>
-      <button class="p-btn" id="syncDown" type="button">拉取</button>
+      <button class="p-btn" id="bkUp" type="button">备份到文件</button>
+      <button class="p-btn" id="bkDown" type="button">从备份恢复</button>
     </div>
-    <div class="p-tip">上传会把当前账户的错题加密后放到仓库的 accounts/账户名 文件夹里。密码就是登录密码，忘了就解不开。</div>
+    <input type="file" id="bkFile" accept=".json,application/json" hidden>
+    <div class="p-tip">备份把错题、手写、错因库打包成一个文件下载，放网盘或者拷到另一台设备都行。恢复是合并，重复的题自动跳过，不会覆盖你现在的东西。</div>
   </div>
 
   <div class="p-sec p-last p-note-sec">
-    <div class="p-note">不连网也能用：所有东西默认只存在这台设备的浏览器里（IndexedDB，比 localStorage 大得多）。连上云同步后才会往 GitHub 写。</div>
+    <div class="p-note">不联网也能用：所有内容只存在这台设备的浏览器里。换设备就靠上面那个备份文件。</div>
   </div>
+
 </div>
 
 
@@ -405,7 +363,7 @@
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="config.js?v=20261211ab"></script>
-<script src="app.js?v=20261211ab"></script>
+<script src="config.js?v=20261211ac"></script>
+<script src="app.js?v=20261211ac"></script>
 </body>
 </html>
