@@ -3925,14 +3925,15 @@
     });
   });
 
-  /* 内嵌了 token 就把这些输入框藏起来，用户完全不用管 */
-  if (EMBED_TOKEN) {
+  /* 这台设备一旦有 token，输入框就永久藏起来，之后登录自动带上 */
+  function applyTokVis() {
+    var has = !!getTok();
     var gFoot = document.querySelector(".g-foot");
-    if (gFoot) gFoot.hidden = true;
+    if (gFoot) gFoot.hidden = has;
     var syncTokEl = document.getElementById("syncTok");
-    if (syncTokEl) syncTokEl.hidden = true;
-    var syncTip = document.querySelector(".p-sec .p-tip");
+    if (syncTokEl) syncTokEl.hidden = has;
   }
+  applyTokVis();
 
   var gTokBtn = document.getElementById("gTokBtn");
   if (gTokBtn && gTok) {
@@ -3941,6 +3942,7 @@
     gTok.addEventListener("change", function () {
       setTok(gTok.value.trim());
       setMsg(gTok.value.trim() ? "token 记住了，只存在这台设备。" : "token 清掉了。", true);
+      applyTokVis();
     });
   }
 
