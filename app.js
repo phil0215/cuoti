@@ -471,13 +471,43 @@
 
   function libKey() { return "lib:" + (CUR_ACC || "local"); }
 
+  function allLibKeys() {
+    return idbOpen().then(function (db) {
+      return new Promise(function (res) {
+        var r = db.transaction("kv", "readonly").objectStore("kv").getAllKeys();
+        r.onsuccess = function () { res(r.result || []); };
+        r.onerror = function () { res([]); };
+      });
+    }).catch(function () { return []; });
+  }
+
+  /* 以前是按账户名存的（lib:小李 …），现在只留一份本机，先把最厚的那份搬过来 */
+  function adoptOldLib(emptyOne) {
+    return allLibKeys().then(function (keys) {
+      var cand = keys.filter(function (k) { return typeof k === "string" && k.indexOf("lib:") === 0 && k !== libKey(); });
+      if (!cand.length) { if (emptyOne && emptyOne.items) lib = emptyOne; return; }
+      return Promise.all(cand.map(function (k) { return kvGet(k); })).then(function (arr) {
+        var best = null, bestN = 0;
+        arr.forEach(function (v) {
+          var n = v && v.items ? v.items.length : 0;
+          if (n > bestN) { bestN = n; best = v; }
+        });
+        if (best && best.items) lib = best;
+        else if (emptyOne && emptyOne.items) lib = emptyOne;
+      });
+    }).catch(function () { if (emptyOne && emptyOne.items) lib = emptyOne; });
+  }
+
   function loadLib() {
     return kvGet(libKey()).then(function (o) {
-      if (o && o.items) { lib = o; return; }
+      if (o && o.items && o.items.length) { lib = o; return; }
+      return adoptOldLib(o);
       /* 第一次用 IndexedDB：把老 localStorage 里的东西搬过来 */
-      var old = null;
-      try { old = JSON.parse(localStorage.getItem(LIB_STORE) || "null"); } catch (e) {}
-      if (old && old.items) lib = old;
+      if (!lib.items || !lib.items.length) {
+        var old = null;
+        try { old = JSON.parse(localStorage.getItem(LIB_STORE) || "null"); } catch (e) {}
+        if (old && old.items) lib = old;
+      }
     }).catch(function () {
       try {
         var old2 = JSON.parse(localStorage.getItem(LIB_STORE) || "null");
@@ -515,7 +545,7 @@
     kvSet(libKey(), lib).catch(function (e) {
       if (!warnedQuota) {
         warnedQuota = true;
-        alert("本机存储写不进去了，新的内容可能没保存。\n建议先导出 PDF 备份。");
+        alert("本机存储写不进去了，新的内容可能没保存。\n先在设置里「备份到文件」，再删掉几道旧的。");
       }
     });
   }
@@ -4598,7 +4628,115 @@
     document.getElementById("logoutBtn").addEventListener("click", logout);
   }
 
-  /* ---------------- 启动 ---------------- */
+  /* ---------------- 本机容量 + 备份文件 ---------------- */
+
+  function fmtSize(n) {
+    if (typeof n !== "number" || !isFinite(n)) return "—";
+    var u = ["B", "KB", "MB", "GB", "TB"], i = 0;
+    while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+    return (i === 0 ? Math.round(n) : n.toFixed(n >= 10 ? 0 : 1)) + " " + u[i];
+  }
+
+  /* 让浏览器别在空间紧张时把我们的数据当临时缓存清掉 */
+  function requestPersist() {
+    try {
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+    } catch (e) {}
+  }
+
+  function refreshStore() {
+    var bar = document.getElementById("storeFill");
+    var txt = document.getElementById("storeState");
+    if (!txt) return;
+    if (!navigator.storage || !navigator.storage.estimate) { txt.textContent = "本机"; return; }
+    navigator.storage.estimate().then(function (e) {
+      var used = e.usage || 0, quota = e.quota || 0;
+      txt.textContent = fmtSize(used) + " / " + fmtSize(quota);
+      if (bar) {
+        var p = quota ? (used / quota) * 100 : 0;
+        bar.style.width = Math.max(Math.min(p, 100), 0.8) + "%";
+        bar.classList.toggle("warn", p > 85);
+      }
+      var tip = document.getElementById("storeTip");
+      if (tip && quota) {
+        var room = Math.max(0, quota - used);
+        var n = Math.floor(room / (0.8 * 1024 * 1024));   /* 按每题三张图约 0.8M 估 */
+        tip.textContent = "浏览器给多少看你磁盘剩多少。按每道题三张图算，还能放大约 " + n + " 道。";
+      }
+    }).catch(function () { txt.textContent = "本机"; });
+  }
+
+  function stampNow() {
+    var d = new Date(), p = function (x) { return (x < 10 ? "0" : "") + x; };
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes());
+  }
+
+  function doBackup() {
+    try { persist(); } catch (e) {}          /* 先把当前这张写进仓库再打包 */
+    var payload = {
+      app: "cuoti", kind: "backup", at: Date.now(),
+      lib: { items: lib.items || [], causes: lib.causes || null }
+    };
+    var blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "错题本备份-" + stampNow() + ".json";
+    a.style.display = "none";
+    /* 点这个假链接会冒泡到 document，把设置面板一起关掉，这里挡住 */
+    a.addEventListener("click", function (ev) { ev.stopPropagation(); });
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); if (a.parentNode) a.remove(); }, 4000);
+    toast("备份文件已下载", 1600);
+    setTimeout(refreshStore, 800);
+  }
+
+  function doRestore(file) {
+    if (!file) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      var o = null;
+      try { o = JSON.parse(fr.result); } catch (e) {}
+      var src = o && o.lib && o.lib.items ? o.lib : (o && o.items ? o : null);
+      if (!src || !src.items || !src.items.length) {
+        alert("这个文件里没有错题。\n选的是「错题本备份-日期.json」吗？");
+        return;
+      }
+      var have = {};
+      (lib.items || []).forEach(function (x) { if (x && x.id) have[x.id] = 1; });
+      var add = 0;
+      src.items.forEach(function (x) {
+        if (!x || !x.id || have[x.id]) return;
+        have[x.id] = 1;
+        lib.items.unshift(x);
+        add++;
+      });
+      var czAdd = false;
+      if (src.causes && src.causes.length && (!lib.causes || !lib.causes.length)) {
+        lib.causes = src.causes;
+        czAdd = true;
+      }
+      lib.items.sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); });
+      saveLib();
+      renderLib();
+      updateCzCount();
+      refreshStore();
+      alert("恢复完成：新增 " + add + " 道" + (czAdd ? "，错因库也一起恢复了" : "") +
+        (add ? "。" : "——这个备份里的题现在都有了。"));
+    };
+    fr.readAsText(file);
+  }
+
+  (function () {
+    var up = document.getElementById("bkUp");
+    var dn = document.getElementById("bkDown");
+    var fl = document.getElementById("bkFile");
+    if (up) up.addEventListener("click", doBackup);
+    if (dn && fl) dn.addEventListener("click", function () { fl.value = ""; fl.click(); });
+    if (fl) fl.addEventListener("change", function () { if (fl.files && fl.files[0]) doRestore(fl.files[0]); });
+  })();
+
+    /* ---------------- 启动 ---------------- */
 
   try { if (localStorage.getItem(MODE_STORE) === "read") MODE = "read"; } catch (e) {}
   applyModeChrome();
@@ -4608,15 +4746,14 @@
   buildLookUI();
   applyLook();
 
-  var sess = sessionGet();
+  /* 不设账户也不登录：打开就是本机那一份 */
   loadAccounts().then(function () {
     updateAccUI();
-    if (!sess || !findAcc(sess.name)) {
-      showGate(true);
-      return null;
-    }
-    return enterApp(sess.name);
+    return enterApp("本机");
   }).catch(function () {
-    showGate(true);
+    return enterApp("本机");
+  }).then(function () {
+    requestPersist();
+    refreshStore();
   });
 })();
