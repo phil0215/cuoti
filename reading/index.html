@@ -20,7 +20,7 @@
   var ROOT = rootPath().replace(/\/$/, "");
   window.__ROOT = ROOT;
 
-  var BUILD = "20261212cd";
+  var BUILD = "20261212ce";
   window.__BUILD = BUILD;
 
   try {
@@ -91,8 +91,8 @@
   } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="../styles.min.css?v=20261212cd">
-<link rel="stylesheet" href="../print.min.css?v=20261212cd">
+<link rel="stylesheet" href="../styles.min.css?v=20261212ce">
+<link rel="stylesheet" href="../print.min.css?v=20261212ce">
 <script>
 /* 路由把地址改成 /cuoti/math（没有尾斜杠）后，相对路径会往上多跳一级，
    所以这里在 head 就把导出样式的绝对地址记下来，导出时用这个 */
@@ -132,7 +132,7 @@ window.__PRINT_CSS = (function () {
           <span class="tile-d">草稿 · 考点 · 死因 · 解法 · 答案</span>
         </span>
         <span class="tile-art" aria-hidden="true"><i class="ln"></i><i class="ln"></i><i class="ln short"></i></span>
-        <span class="tile-foot">8 个格子<i class="dot">·</i>带 Desmos 分屏</span>
+        <span class="tile-foot">8 个格子<i class="dot">·</i>带 Desmos 分屏<i class="tile-cnt" id="mathCount"></i></span>
         <span class="tile-go">开始<i>→</i></span>
       </button>
 
@@ -149,7 +149,7 @@ window.__PRINT_CSS = (function () {
           <span class="tile-d">原题 · 解法 · 考点翻译 · 生词</span>
         </span>
         <span class="tile-art alt" aria-hidden="true"><i class="ln"></i><i class="ln"></i><i class="ln short"></i></span>
-        <span class="tile-foot">9 个格子<i class="dot">·</i>不用画图</span>
+        <span class="tile-foot">9 个格子<i class="dot">·</i>不用画图<i class="tile-cnt" id="readCount"></i></span>
         <span class="tile-go">开始<i>→</i></span>
       </button>
 
@@ -215,6 +215,15 @@ window.__PRINT_CSS = (function () {
 </button>
 
 <button class="stdbtn" id="stdBtn" type="button" aria-label="阅读错题本标准" hidden>标准</button>
+
+<div class="top-acts" id="topActs">
+  <button class="top-act" id="topTrash" type="button" aria-label="回收站" title="回收站">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <button class="top-act" id="topSet" type="button" aria-label="设置" title="设置">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M19.2 12c0-.4 0-.8-.1-1.2l1.7-1.3-1.7-2.9-2 .8c-.6-.5-1.3-.9-2-1.2l-.3-2.1h-3.4l-.3 2.1c-.7.3-1.4.7-2 1.2l-2-.8-1.7 2.9L7 10.8c-.1.4-.1.8-.1 1.2s0 .8.1 1.2l-1.7 1.3 1.7 2.9 2-.8c.6.5 1.3.9 2 1.2l.3 2.1h3.4l.3-2.1c.7-.3 1.4-.7 2-1.2l2 .8 1.7-2.9-1.7-1.3c.1-.4.1-.8.1-1.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+  </button>
+</div>
 
 <div class="lib-mask" id="stdMask" hidden></div>
 
@@ -304,6 +313,19 @@ window.__PRINT_CSS = (function () {
     <div class="p-tip" id="undoTip">删题、清空都能撤回来，电脑上按 Ctrl+Z 也行。</div>
   </div>
 
+  <div class="p-sec lk" data-lktab="ops">
+    <div class="p-label">去哪</div>
+    <div class="jump-grid">
+      <button class="jump" type="button" data-jump="cz">错因库</button>
+      <button class="jump" type="button" data-jump="lib">仓库</button>
+      <button class="jump" type="button" data-jump="trash">回收站</button>
+      <button class="jump" type="button" data-jump="import">导入错题</button>
+      <button class="jump" type="button" data-jump="set">设置</button>
+      <button class="jump" type="button" data-jump="feed">反馈</button>
+    </div>
+    <div class="p-tip">首页右下角也有这几个，编辑到一半不用先退回去。</div>
+  </div>
+
   <div class="p-sec lk" data-lktab="look">
     <div class="p-label">模板</div>
     <div class="tpl-row" id="tplRow"></div>
@@ -361,60 +383,81 @@ window.__PRINT_CSS = (function () {
     <button class="p-x" id="setClose" type="button" aria-label="关闭">✕</button>
   </div>
 
-  <div class="p-sec">
-    <div class="p-label">外观</div>
+  <div class="p-tabs" id="setTabs" role="tablist">
+    <button class="on" type="button" role="tab" data-settab="look">外观</button>
+    <button type="button" role="tab" data-settab="data">数据</button>
+    <button type="button" role="tab" data-settab="about">关于</button>
+  </div>
+
+  <div class="p-sec" data-settab="look">
+    <div class="p-label">主题</div>
     <div class="opt-row" id="themeRow">
       <button class="opt" type="button" data-theme-opt="auto">跟随系统</button>
       <button class="opt" type="button" data-theme-opt="light">浅色</button>
       <button class="opt" type="button" data-theme-opt="dark">深色</button>
     </div>
-    <div class="p-tip">深色模式只是界面变暗，错题卡上那层纸还是原来那张；导出 PDF 也永远是白纸，不受这里影响。</div>
+    <div class="p-tip">深色只是界面变暗，错题卡上那层纸还是原来那张；导出 PDF 永远是白纸。</div>
   </div>
 
-  <div class="p-sec">
-    <div class="p-label">配色</div>
+  <div class="p-sec" data-settab="look">
+    <div class="p-label">强调色</div>
     <div class="skin-row" id="skinRow"></div>
-    <div class="p-tip" style="margin-top:26px">换一套强调色和首页底色：按钮、链接、右下角入口、首页纸片都跟着变。错题卡本身的纸色在「功能 → 模板」里选，两处可以自由配。</div>
+    <div class="p-tip" style="margin-top:12px">按钮、链接、右下角入口跟着换。错题卡自己的纸色在「功能 → 模板」里单独调。</div>
   </div>
 
-  <div class="p-sec">
+  <div class="p-sec" data-settab="look">
     <div class="p-label">页面背景</div>
     <div class="ink-row bg-row" id="bgRow"></div>
-    <div class="p-tip">只改最外面这一层底色。错题卡本身的纸色在「功能 → 模板」里单独调。</div>
+    <div class="p-tip">只改最外面这一层底色。</div>
   </div>
 
-  <div class="p-sec">
+  <div class="p-sec" data-settab="data">
     <label class="sw-row">
       <span>打开时自动接上上次写的内容</span>
       <input type="checkbox" id="autoResume">
     </label>
-    <div class="p-tip">默认开：刷新页面、更新代码后内容都还在；关掉则每次都是全新一张</div>
+    <div class="p-tip">关掉则每次打开都是全新一张（已经存过的不会丢）。</div>
   </div>
 
-  <div class="p-sec">
+  <div class="p-sec" data-settab="data">
     <div class="p-label">本机占用<span class="p-val" id="storeState">—</span></div>
     <div class="store-bar"><i id="storeFill"></i></div>
     <div class="p-tip" id="storeTip">错题和手写都存在这台设备的浏览器里。浏览器一般给几个 G，够放上千张手写图。</div>
   </div>
 
-  <div class="p-sec">
+  <div class="p-sec" data-settab="data">
     <div class="p-label">备份</div>
     <div class="sync-row">
       <button class="p-btn" id="bkUp" type="button">备份到文件</button>
       <button class="p-btn" id="bkDown" type="button">从备份恢复</button>
     </div>
     <input type="file" id="bkFile" accept=".json,.gz,application/json,application/gzip" hidden>
-    <div class="p-tip">备份把错题、手写、错因库打包成一个文件下载，放网盘或者拷到另一台设备都行。恢复是合并，重复的题自动跳过，不会覆盖你现在的东西。</div>
+    <div class="p-tip">备份把错题、手写、错因库打包成一个文件。恢复是合并，重复的题自动跳过，不会覆盖现在的东西。</div>
   </div>
 
-  <div class="p-sec">
+  <div class="p-sec" data-settab="data">
     <div class="p-label">清理</div>
     <button class="p-btn" id="clearCache" type="button">清理缓存</button>
-    <div class="p-tip">把已经不用的图片、手写痕迹和过期回收站扫一遍删掉，错题一道都不会少。浏览器提示空间不够的时候先点这个。</div>
+    <div class="p-tip">把不用的图片、手写痕迹和过期回收站扫一遍删掉，错题一道都不会少。提示空间不够时先点这个。</div>
   </div>
 
-  <div class="p-sec p-last p-note-sec">
-    <div class="p-note">不联网也能用：所有内容只存在这台设备的浏览器里。换设备就靠上面那个备份文件。</div>
+  <div class="p-sec" data-settab="about">
+    <div class="p-label">这台设备</div>
+    <div class="about-row"><span>版本</span><b id="aboutBuild">—</b></div>
+    <div class="about-row"><span>数据</span><b>只在这台设备</b></div>
+    <div class="about-row"><span>联网</span><b>不需要</b></div>
+  </div>
+
+  <div class="p-sec" data-settab="about">
+    <div class="p-label">反馈</div>
+    <div class="sync-row">
+      <button class="p-btn" id="setFeed" type="button">提一条反馈</button>
+    </div>
+    <div class="p-tip">哪里不对、想要什么功能，写清楚是哪一页哪一格，改起来最快。</div>
+  </div>
+
+  <div class="p-sec p-last p-note-sec" data-settab="about">
+    <div class="p-note">不联网也能用：所有内容只存在这台设备的浏览器里。换设备就靠前面那个备份文件。</div>
   </div>
 </div>
 
@@ -511,7 +554,7 @@ window.__PRINT_CSS = (function () {
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="../config.min.js?v=20261212cd"></script>
-<script id="appjs" src="../app.min.js?v=20261212cd" onerror="window.__appFail()"></script>
+<script src="../config.min.js?v=20261212ce"></script>
+<script id="appjs" src="../app.min.js?v=20261212ce" onerror="window.__appFail()"></script>
 </body>
 </html>
