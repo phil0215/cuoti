@@ -20,7 +20,7 @@
   var ROOT = rootPath().replace(/\/$/, "");
   window.__ROOT = ROOT;
 
-  var BUILD = "20261212f4";
+  var BUILD = "20261212f5";
   window.__BUILD = BUILD;
 
   try {
@@ -91,8 +91,8 @@
   } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="../styles.min.css?v=20261212f4">
-<link rel="stylesheet" href="../print.min.css?v=20261212f4">
+<link rel="stylesheet" href="../styles.min.css?v=20261212f5">
+<link rel="stylesheet" href="../print.min.css?v=20261212f5">
 <script>
 /* 路由把地址改成 /cuoti/math（没有尾斜杠）后，相对路径会往上多跳一级，
    所以这里在 head 就把导出样式的绝对地址记下来，导出时用这个 */
@@ -115,9 +115,20 @@ window.__PRINT_CSS = (function () {
       </div>
     </div>
 
+    <button class="newbig" id="newBtn" type="button">
+      <span class="newbig-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </span>
+      <span class="newbig-body">
+        <b>新建错题</b>
+        <i>选一个模板，填个名字就开始</i>
+      </span>
+      <span class="newbig-go" aria-hidden="true">→</span>
+    </button>
+
     <div class="tiles">
 
-      <button class="tile" data-enter="math" type="button">
+      <button class="tile" data-open-list="math" type="button">
         <span class="tile-ico tile-ico-math">
           <svg viewBox="0 0 40 40" aria-hidden="true">
             <path d="M4 33h32" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
@@ -128,15 +139,15 @@ window.__PRINT_CSS = (function () {
           </svg>
         </span>
         <span class="tile-body">
-          <span class="tile-t">数学</span>
-          <span class="tile-d">草稿 · 考点 · 死因 · 解法 · 答案</span>
+          <span class="tile-t">打开数学</span>
+          <span class="tile-d">已经写过的数学错题</span>
         </span>
         <span class="tile-art" aria-hidden="true"><i class="ln"></i><i class="ln"></i><i class="ln short"></i></span>
-        <span class="tile-foot">8 个格子<i class="dot">·</i>带 Desmos 分屏<i class="tile-cnt" id="mathCount"></i></span>
-        <span class="tile-go">开始<i>→</i></span>
+        <span class="tile-foot">按创建日期排<i class="dot">·</i>点一份就接着写<i class="tile-cnt" id="mathCount"></i></span>
+        <span class="tile-go">进入<i>→</i></span>
       </button>
 
-      <button class="tile" data-enter="read" type="button">
+      <button class="tile" data-open-list="read" type="button">
         <span class="tile-ico tile-ico-read">
           <svg viewBox="0 0 40 40" aria-hidden="true">
             <path d="M9 8h16.5c2 0 3.5 1.5 3.5 3.5V33H12.5C10.6 33 9 31.4 9 29.5V8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
@@ -145,17 +156,17 @@ window.__PRINT_CSS = (function () {
           </svg>
         </span>
         <span class="tile-body">
-          <span class="tile-t">阅读</span>
-          <span class="tile-d">原题 · 解法 · 考点翻译 · 生词</span>
+          <span class="tile-t">打开阅读</span>
+          <span class="tile-d">已经写过的阅读错题</span>
         </span>
         <span class="tile-art alt" aria-hidden="true"><i class="ln"></i><i class="ln"></i><i class="ln short"></i></span>
-        <span class="tile-foot">9 个格子<i class="dot">·</i>不用画图<i class="tile-cnt" id="readCount"></i></span>
-        <span class="tile-go">开始<i>→</i></span>
+        <span class="tile-foot">按创建日期排<i class="dot">·</i>点一份就接着写<i class="tile-cnt" id="readCount"></i></span>
+        <span class="tile-go">进入<i>→</i></span>
       </button>
 
     </div>
 
-    <button class="libbar" id="libBtn" type="button">
+    <button class="libbar" id="libBtn" type="button" hidden>
       <span class="libbar-ico" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M4 7.5C4 6.1 5.1 5 6.5 5H19v14H6.5C5.1 19 4 17.9 4 16.5v-9z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 16.2c0-1.2 1-2.2 2.2-2.2H19" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
       </span>
@@ -276,6 +287,61 @@ window.__PRINT_CSS = (function () {
 </div>
 
 <div class="lib-mask" id="libMask" hidden></div>
+
+<!-- 错题列表：点首页"打开数学/阅读"进来，占满整屏 -->
+<div class="panel full-panel list-panel" id="listPanel" hidden>
+  <div class="fp-head">
+    <button class="fp-back" id="listBack" type="button">‹ 首页</button>
+    <h3 id="listTitle">数学错题</h3>
+    <span class="fp-sp"></span>
+    <button class="p-btn" id="listNew" type="button">＋ 新建</button>
+  </div>
+  <div class="fp-body" id="listBody"></div>
+</div>
+
+<!-- 新建错题：模板 + 纸色 + 名字 + 日期 + 卷子 -->
+<div class="panel full-panel new-panel" id="newPanel" hidden>
+  <div class="fp-head">
+    <h3>新建错题</h3>
+    <span class="fp-sp"></span>
+    <button class="fp-x" id="newClose" type="button" aria-label="关闭">×</button>
+  </div>
+  <div class="np-body">
+    <div class="np-left">
+      <div class="np-lab">模板</div>
+      <div class="ntpl-row" id="npTplRow">
+        <button class="ntpl on" data-tpl="math" type="button">
+          <span class="ntpl-paper" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <b>数学</b>
+        </button>
+        <button class="ntpl" data-tpl="read" type="button">
+          <span class="ntpl-paper alt" aria-hidden="true"><i></i><i></i><i></i></span>
+          <b>阅读</b>
+        </button>
+      </div>
+      <div class="np-lab">纸色</div>
+      <div class="nclr-row" id="npClrRow">
+        <button class="nclr c-cream on" data-clr="cream" type="button" aria-label="米色"></button>
+        <button class="nclr c-sand" data-clr="sand" type="button" aria-label="沙色"></button>
+        <button class="nclr c-mint" data-clr="mint" type="button" aria-label="薄荷"></button>
+        <button class="nclr c-sky" data-clr="sky" type="button" aria-label="天蓝"></button>
+        <button class="nclr c-rose" data-clr="rose" type="button" aria-label="浅粉"></button>
+      </div>
+    </div>
+    <div class="np-right">
+      <label class="np-lab" for="newTitle">错题名</label>
+      <input class="np-in" id="newTitle" type="text" autocomplete="off" placeholder="比如 亚太 A 卷 M1 函数">
+      <div class="np-lab">创建日期</div>
+      <div class="np-ro" id="newDate">—</div>
+      <label class="np-lab" for="newPaper">卷子</label>
+      <input class="np-in" id="newPaper" type="text" autocomplete="off" placeholder="2024 亚太 A 卷（可以先空着）">
+    </div>
+  </div>
+  <div class="fp-foot">
+    <button class="p-btn" id="newCancel" type="button">取消</button>
+    <button class="p-btn primary" id="newOk" type="button">创建</button>
+  </div>
+</div>
 
 <div class="panel panel-wide lib-panel" id="libPanel" hidden>
   <div class="lib-head">
@@ -667,7 +733,7 @@ window.__PRINT_CSS = (function () {
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="../config.min.js?v=20261212f4"></script>
-<script id="appjs" src="../app.min.js?v=20261212f4" onerror="window.__appFail()"></script>
+<script src="../config.min.js?v=20261212f5"></script>
+<script id="appjs" src="../app.min.js?v=20261212f5" onerror="window.__appFail()"></script>
 </body>
 </html>
