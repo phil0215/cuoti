@@ -20,7 +20,7 @@
   var ROOT = rootPath().replace(/\/$/, "");
   window.__ROOT = ROOT;
 
-  var BUILD = "20261212f8";
+  var BUILD = "20261212f9";
   window.__BUILD = BUILD;
 
   try {
@@ -91,8 +91,8 @@
   } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="../styles.min.css?v=20261212f8">
-<link rel="stylesheet" href="../print.min.css?v=20261212f8">
+<link rel="stylesheet" href="../styles.min.css?v=20261212f9">
+<link rel="stylesheet" href="../print.min.css?v=20261212f9">
 <script>
 /* 路由把地址改成 /cuoti/math（没有尾斜杠）后，相对路径会往上多跳一级，
    所以这里在 head 就把导出样式的绝对地址记下来，导出时用这个 */
@@ -183,8 +183,8 @@ window.__PRINT_CSS = (function () {
         <svg viewBox="0 0 24 24"><path d="M5 19V9M12 19V5M19 19v-7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
       </span>
       <span class="libbar-body">
-        <span class="libbar-t">数学错因库</span>
-        <span class="libbar-d">6 项死因 · 8 种卷型 · 和卡片一起算</span>
+        <span class="libbar-t">错因库</span>
+        <span class="libbar-d">按套卷记：错哪类、错几题、当时怎么想的</span>
       </span>
       <span class="libbar-c" id="czCount">还没记</span>
       <span class="libbar-go" aria-hidden="true">→</span>
@@ -343,6 +343,26 @@ window.__PRINT_CSS = (function () {
   </div>
 </div>
 
+<div class="panel full-panel cause-panel" id="causePanel" hidden>
+  <div class="fp-head">
+    <button class="fp-back" id="causeBack" type="button">‹ 首页</button>
+    <h3 id="causeTitle">错因库</h3>
+    <span class="fp-sp"></span>
+    <button class="p-btn" id="causeRank" type="button">排行</button>
+    <button class="fp-x" id="causeClose" type="button" aria-label="关闭">×</button>
+  </div>
+  <div class="cause-body">
+    <div class="cause-col cause-papers">
+      <div class="cc-t">套卷</div>
+      <div class="cc-list" id="causePapers"></div>
+    </div>
+    <div class="cause-col cause-cats">
+      <div class="cc-t">错因</div>
+      <div class="cc-list" id="causeCats"></div>
+    </div>
+    <div class="cause-detail" id="causeDetail"></div>
+  </div>
+</div>
 <div class="panel panel-wide lib-panel" id="libPanel" hidden>
   <div class="lib-head">
     <h3 id="libTitle">仓库</h3>
@@ -733,7 +753,7 @@ window.__PRINT_CSS = (function () {
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="../config.min.js?v=20261212f8"></script>
-<script id="appjs" src="../app.min.js?v=20261212f8" onerror="window.__appFail()"></script>
+<script src="../config.min.js?v=20261212f9"></script>
+<script id="appjs" src="../app.min.js?v=20261212f9" onerror="window.__appFail()"></script>
 </body>
 </html>
