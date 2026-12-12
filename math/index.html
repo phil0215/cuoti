@@ -20,7 +20,7 @@
   var ROOT = rootPath().replace(/\/$/, "");
   window.__ROOT = ROOT;
 
-  var BUILD = "20261212es";
+  var BUILD = "20261212et";
   window.__BUILD = BUILD;
 
   try {
@@ -91,8 +91,8 @@
   } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="../styles.min.css?v=20261212es">
-<link rel="stylesheet" href="../print.min.css?v=20261212es">
+<link rel="stylesheet" href="../styles.min.css?v=20261212et">
+<link rel="stylesheet" href="../print.min.css?v=20261212et">
 <script>
 /* 路由把地址改成 /cuoti/math（没有尾斜杠）后，相对路径会往上多跳一级，
    所以这里在 head 就把导出样式的绝对地址记下来，导出时用这个 */
@@ -229,6 +229,16 @@ window.__PRINT_CSS = (function () {
 
 </div><!-- /topbar -->
 
+
+<div class="ask-mask" id="askMask" hidden>
+  <div class="ask-box" role="dialog" aria-modal="true" aria-labelledby="askTxt">
+    <p class="ask-t" id="askTxt"></p>
+    <div class="ask-btns">
+      <button class="ask-no" id="askNo" type="button">取消</button>
+      <button class="ask-yes" id="askYes" type="button">确定</button>
+    </div>
+  </div>
+</div>
 <div class="lib-mask" id="stdMask" hidden></div>
 
 <div class="panel panel-wide std-panel" id="stdPanel" hidden>
@@ -657,7 +667,7 @@ window.__PRINT_CSS = (function () {
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="../config.min.js?v=20261212es"></script>
-<script id="appjs" src="../app.min.js?v=20261212es" onerror="window.__appFail()"></script>
+<script src="../config.min.js?v=20261212et"></script>
+<script id="appjs" src="../app.min.js?v=20261212et" onerror="window.__appFail()"></script>
 </body>
 </html>
