@@ -20,7 +20,7 @@
   var ROOT = rootPath().replace(/\/$/, "");
   window.__ROOT = ROOT;
 
-  var BUILD = "20261212cx";
+  var BUILD = "20261212cy";
   window.__BUILD = BUILD;
 
   try {
@@ -91,8 +91,8 @@
   } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="../styles.min.css?v=20261212cx">
-<link rel="stylesheet" href="../print.min.css?v=20261212cx">
+<link rel="stylesheet" href="../styles.min.css?v=20261212cy">
+<link rel="stylesheet" href="../print.min.css?v=20261212cy">
 <script>
 /* 路由把地址改成 /cuoti/math（没有尾斜杠）后，相对路径会往上多跳一级，
    所以这里在 head 就把导出样式的绝对地址记下来，导出时用这个 */
@@ -390,6 +390,7 @@ window.__PRINT_CSS = (function () {
   </div>
 </div>
 
+<div class="lib-mask" id="setMask" hidden></div>
 <div class="panel set-panel" id="setPanel" hidden>
   <div class="set-win">
     <aside class="set-nav">
@@ -651,7 +652,7 @@ window.__PRINT_CSS = (function () {
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="../config.min.js?v=20261212cx"></script>
-<script id="appjs" src="../app.min.js?v=20261212cx" onerror="window.__appFail()"></script>
+<script src="../config.min.js?v=20261212cy"></script>
+<script id="appjs" src="../app.min.js?v=20261212cy" onerror="window.__appFail()"></script>
 </body>
 </html>
