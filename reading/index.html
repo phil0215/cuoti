@@ -20,7 +20,7 @@
   var ROOT = rootPath().replace(/\/$/, "");
   window.__ROOT = ROOT;
 
-  var BUILD = "20261212ci";
+  var BUILD = "20261212cj";
   window.__BUILD = BUILD;
 
   try {
@@ -91,8 +91,8 @@
   } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="../styles.min.css?v=20261212ci">
-<link rel="stylesheet" href="../print.min.css?v=20261212ci">
+<link rel="stylesheet" href="../styles.min.css?v=20261212cj">
+<link rel="stylesheet" href="../print.min.css?v=20261212cj">
 <script>
 /* 路由把地址改成 /cuoti/math（没有尾斜杠）后，相对路径会往上多跳一级，
    所以这里在 head 就把导出样式的绝对地址记下来，导出时用这个 */
@@ -392,6 +392,7 @@ window.__PRINT_CSS = (function () {
       <div class="set-nav-g">常规</div>
       <button class="set-nav-i on" type="button" data-setnav="general"><i>◍</i>通用</button>
       <button class="set-nav-i" type="button" data-setnav="look"><i>◐</i>外观</button>
+      <button class="set-nav-i" type="button" data-setnav="pen"><i>✎</i>书写</button>
       <div class="set-nav-g">数据</div>
       <button class="set-nav-i" type="button" data-setnav="data"><i>▤</i>数据与备份</button>
       <div class="set-nav-g">其他</div>
@@ -435,6 +436,38 @@ window.__PRINT_CSS = (function () {
           <div class="sr">
             <div class="sr-t"><b>错题卡模板</b><span>纸色、字体、字号、排版都在「功能」里改。</span></div>
             <div class="sr-c"><button class="p-btn sr-btn" id="setOpenTpl" type="button">去改模板</button></div>
+          </div>
+        </section>
+
+        <section class="set-sec" data-setnav="pen" hidden>
+          <h4 class="set-h">书写</h4>
+          <div class="sr sr-col">
+            <div class="sr-t"><b>默认笔</b><span>新打开的格子用这支笔。格子里右上角还能临时换。</span></div>
+            <div class="sr-c"><div class="opt-row" id="penTypeRow">
+              <button class="opt" type="button" data-pentype="ball">圆珠笔</button>
+              <button class="opt" type="button" data-pentype="fountain">钢笔</button>
+              <button class="opt" type="button" data-pentype="marker">马克笔</button>
+            </div></div>
+          </div>
+          <div class="sr sr-col">
+            <div class="sr-t"><b>默认颜色</b><span>只有黑、蓝、红三支，够用了。</span></div>
+            <div class="sr-c"><div class="pen-dots" id="penColorRow">
+              <button class="cd cd-ink" type="button" data-pencolor="ink" style="--cd:#1f1f1e" title="黑笔"></button>
+              <button class="cd cd-blue" type="button" data-pencolor="blue" style="--cd:#2b5cab" title="蓝笔"></button>
+              <button class="cd cd-red" type="button" data-pencolor="red" style="--cd:#c8453c" title="红笔"></button>
+            </div></div>
+          </div>
+          <div class="sr sr-col">
+            <div class="sr-t"><b>默认粗细</b><span>细的适合写过程，粗的适合圈重点。</span></div>
+            <div class="sr-c"><div class="ink-sizes" id="penWRow">
+              <button class="wdot w1" type="button" data-penw="1" title="细"><i></i></button>
+              <button class="wdot w2" type="button" data-penw="2" title="中"><i></i></button>
+              <button class="wdot w3" type="button" data-penw="3" title="粗"><i></i></button>
+            </div></div>
+          </div>
+          <div class="sr">
+            <div class="sr-t"><b>放大写</b><span>格子里空间小，点右上角那颗箭头，会把这一格原比例铺满整屏，带橡皮、撤销、重做。</span></div>
+            <div class="sr-c sr-v"><svg viewBox="0 0 24 24" style="width:18px;height:18px" aria-hidden="true"><path d="M9 5h10v10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 5 9.5 14.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M15 19H5V9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
           </div>
         </section>
 
@@ -553,6 +586,44 @@ window.__PRINT_CSS = (function () {
 
 </div><!-- /stage -->
 
+<!-- 放大写：把一格放成一整块画布 -->
+<div class="ink-mask" id="inkMask" hidden></div>
+
+<div class="ink-panel" id="inkPanel" hidden>
+  <div class="ik-bar">
+    <div class="ik-left">
+      <button class="ik-tool ik-pen on" id="ikPen" type="button" title="笔">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l.9-3.6L15.6 5.7a2 2 0 0 1 2.8 0l.9.9a2 2 0 0 1 0 2.8L8.6 20.1 5 21z" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"/><path d="M14.2 7.1l3.7 3.7" stroke="currentColor" stroke-width="1.4"/></svg>
+      </button>
+      <button class="ik-tool ik-era" id="ikEra" type="button" title="橡皮擦">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.6 4.4 4.9 14.1a1.9 1.9 0 0 0 0 2.7l2.3 2.3c.7.7 1.9.7 2.7 0l9.7-9.7-4.9-4.9z" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"/><path d="M9.2 9.8l4.9 4.9" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
+      </button>
+      <span class="ik-sep"></span>
+      <span class="ik-dots" id="ikDots">
+        <button class="cd cd-ink on" type="button" data-bigc="ink" style="--cd:#1f1f1e" title="黑笔"></button>
+        <button class="cd cd-blue" type="button" data-bigc="blue" style="--cd:#2b5cab" title="蓝笔"></button>
+        <button class="cd cd-red" type="button" data-bigc="red" style="--cd:#c8453c" title="红笔"></button>
+      </span>
+      <span class="ik-sep"></span>
+      <span class="ik-sizes" id="ikSizes">
+        <button class="wdot w1" type="button" data-bigw="1" title="细笔"><i></i></button>
+        <button class="wdot w2 on" type="button" data-bigw="2" title="中笔"><i></i></button>
+        <button class="wdot w3" type="button" data-bigw="3" title="粗笔"><i></i></button>
+      </span>
+    </div>
+    <div class="ik-right">
+      <button class="ik-tool" id="ikUndo" type="button" title="撤销">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4.5 11.5 9 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.8 11.5h8.4a5.2 5.2 0 0 1 0 10.4H9.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <button class="ik-tool" id="ikRedo" type="button" title="重做">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7l4.5 4.5L15 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.2 11.5H10.8a5.2 5.2 0 0 0 0 10.4h3.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <button class="ik-close" id="ikDone" type="button">完成</button>
+    </div>
+  </div>
+  <div class="ik-stage" id="ikStage"><canvas id="inkBig"></canvas></div>
+</div>
+
 <div class="splith" id="splitBar" title="拖我调比例"></div>
 <div class="dragshield" id="dragShield"></div>
 
@@ -571,7 +642,7 @@ window.__PRINT_CSS = (function () {
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="../config.min.js?v=20261212ci"></script>
-<script id="appjs" src="../app.min.js?v=20261212ci" onerror="window.__appFail()"></script>
+<script src="../config.min.js?v=20261212cj"></script>
+<script id="appjs" src="../app.min.js?v=20261212cj" onerror="window.__appFail()"></script>
 </body>
 </html>
