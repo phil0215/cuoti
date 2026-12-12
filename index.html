@@ -20,7 +20,7 @@
   var ROOT = rootPath().replace(/\/$/, "");
   window.__ROOT = ROOT;
 
-  var BUILD = "20261212ch";
+  var BUILD = "20261212ci";
   window.__BUILD = BUILD;
 
   try {
@@ -91,8 +91,8 @@
   } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="styles.min.css?v=20261212ch">
-<link rel="stylesheet" href="print.min.css?v=20261212ch">
+<link rel="stylesheet" href="styles.min.css?v=20261212ci">
+<link rel="stylesheet" href="print.min.css?v=20261212ci">
 <script>
 /* 路由把地址改成 /cuoti/math（没有尾斜杠）后，相对路径会往上多跳一级，
    所以这里在 head 就把导出样式的绝对地址记下来，导出时用这个 */
@@ -253,7 +253,7 @@ window.__PRINT_CSS = (function () {
     <button class="fb-kind" data-kind="other" type="button">其他</button>
   </div>
   <textarea class="fb-ta" id="fbText" placeholder="具体是哪一页、哪一格？写清楚一点，改起来才快。"></textarea>
-  <p class="fb-foot">点「提交」会打开 GitHub 的提交页，内容已经填好，按一下绿色按钮就发出去了。也可以「复制」直接发给我。</p>
+  <p class="fb-foot">点「提交」只做一件事：把这段话复制到剪贴板，然后粘到对话框发我。不上传、不联网、不打开任何网站。</p>
   <div class="fb-acts">
     <button class="btn ghost" id="fbCopy" type="button">复制</button>
     <button class="btn primary" id="fbSend" type="button">提交</button>
@@ -571,7 +571,7 @@ window.__PRINT_CSS = (function () {
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="config.min.js?v=20261212ch"></script>
-<script id="appjs" src="app.min.js?v=20261212ch" onerror="window.__appFail()"></script>
+<script src="config.min.js?v=20261212ci"></script>
+<script id="appjs" src="app.min.js?v=20261212ci" onerror="window.__appFail()"></script>
 </body>
 </html>
