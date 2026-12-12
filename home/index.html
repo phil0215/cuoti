@@ -20,7 +20,7 @@
   var ROOT = rootPath().replace(/\/$/, "");
   window.__ROOT = ROOT;
 
-  var BUILD = "20261212cf";
+  var BUILD = "20261212cg";
   window.__BUILD = BUILD;
 
   try {
@@ -91,8 +91,8 @@
   } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="../styles.min.css?v=20261212cf">
-<link rel="stylesheet" href="../print.min.css?v=20261212cf">
+<link rel="stylesheet" href="../styles.min.css?v=20261212cg">
+<link rel="stylesheet" href="../print.min.css?v=20261212cg">
 <script>
 /* 路由把地址改成 /cuoti/math（没有尾斜杠）后，相对路径会往上多跳一级，
    所以这里在 head 就把导出样式的绝对地址记下来，导出时用这个 */
@@ -377,87 +377,98 @@ window.__PRINT_CSS = (function () {
   </div>
 </div>
 
-<div class="panel panel-wide set-panel" id="setPanel" hidden>
-  <div class="p-head">
-    <b>设置</b>
-    <button class="p-x" id="setClose" type="button" aria-label="关闭">✕</button>
-  </div>
+<div class="panel set-panel" id="setPanel" hidden>
+  <div class="set-win">
+    <aside class="set-nav">
+      <div class="set-nav-head">设置<button class="set-x" id="setClose" type="button" aria-label="关闭">✕</button></div>
+      <label class="set-search-wrap">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <input id="setSearch" type="search" placeholder="搜索设置项" aria-label="搜索设置项">
+      </label>
+      <div class="set-nav-g">常规</div>
+      <button class="set-nav-i on" type="button" data-setnav="general"><i>◍</i>通用</button>
+      <button class="set-nav-i" type="button" data-setnav="look"><i>◐</i>外观</button>
+      <div class="set-nav-g">数据</div>
+      <button class="set-nav-i" type="button" data-setnav="data"><i>▤</i>数据与备份</button>
+      <div class="set-nav-g">其他</div>
+      <button class="set-nav-i" type="button" data-setnav="about"><i>ⓘ</i>关于</button>
+      <div class="set-nav-foot" id="setVer">v—</div>
+    </aside>
 
-  <div class="p-tabs" id="setTabs" role="tablist">
-    <button class="on" type="button" role="tab" data-settab="look">外观</button>
-    <button type="button" role="tab" data-settab="data">数据</button>
-    <button type="button" role="tab" data-settab="about">关于</button>
-  </div>
+    <div class="set-main">
+      <div class="set-body" id="setBody">
 
-  <div class="p-sec" data-settab="look">
-    <div class="p-label">主题</div>
-    <div class="opt-row" id="themeRow">
-      <button class="opt" type="button" data-theme-opt="auto">跟随系统</button>
-      <button class="opt" type="button" data-theme-opt="light">浅色</button>
-      <button class="opt" type="button" data-theme-opt="dark">深色</button>
+        <section class="set-sec" data-setnav="general">
+          <h4 class="set-h">常规</h4>
+          <div class="sr">
+            <div class="sr-t"><b>打开时接上上次写的内容</b><span>关掉则每次打开都是全新一张，已经存过的不会丢。</span></div>
+            <div class="sr-c"><label class="sw"><input type="checkbox" id="autoResume"><i></i></label></div>
+          </div>
+          <div class="sr">
+            <div class="sr-t"><b>主题</b><span>深色只影响界面，错题卡上那层纸仍是白的，导出 PDF 也永远是白纸。</span></div>
+            <div class="sr-c"><div class="opt-row" id="themeRow">
+              <button class="opt" type="button" data-theme-opt="auto">跟随系统</button>
+              <button class="opt" type="button" data-theme-opt="light">浅色</button>
+              <button class="opt" type="button" data-theme-opt="dark">深色</button>
+            </div></div>
+          </div>
+          <div class="sr">
+            <div class="sr-t"><b>联网</b><span>不需要。所有内容只在这台设备的浏览器里，断网照样写、照样导出。</span></div>
+            <div class="sr-c sr-v">离线可用</div>
+          </div>
+        </section>
+
+        <section class="set-sec" data-setnav="look" hidden>
+          <h4 class="set-h">外观</h4>
+          <div class="sr sr-col">
+            <div class="sr-t"><b>强调色</b><span>按钮、链接、右下角入口跟着换。错题卡自己的纸色在「功能 → 外观 → 模板」里调。</span></div>
+            <div class="sr-c"><div class="skin-row" id="skinRow"></div></div>
+          </div>
+          <div class="sr sr-col">
+            <div class="sr-t"><b>页面背景</b><span>只改最外面这一层底色。</span></div>
+            <div class="sr-c"><div class="ink-row bg-row" id="bgRow"></div></div>
+          </div>
+          <div class="sr">
+            <div class="sr-t"><b>错题卡模板</b><span>纸色、字体、字号、排版都在「功能」里改。</span></div>
+            <div class="sr-c"><button class="p-btn sr-btn" id="setOpenTpl" type="button">去改模板</button></div>
+          </div>
+        </section>
+
+        <section class="set-sec" data-setnav="data" hidden>
+          <h4 class="set-h">数据与备份</h4>
+          <div class="sr">
+            <div class="sr-t"><b>本机占用<span class="p-val" id="storeState">—</span></b><span id="storeTip">错题和手写都存在这台设备的浏览器里，一般给几个 G。</span></div>
+            <div class="sr-c"><button class="p-btn sr-btn" id="clearCache" type="button">清理缓存</button></div>
+          </div>
+          <div class="sr">
+            <div class="sr-t"><b>备份到文件</b><span>把错题、手写、错因库打包成一个文件，放网盘或拷到另一台设备。</span></div>
+            <div class="sr-c"><button class="p-btn sr-btn" id="bkUp" type="button">开始备份</button></div>
+          </div>
+          <div class="sr">
+            <div class="sr-t"><b>从备份恢复</b><span>合并恢复，重复的题自动跳过，不会覆盖现在的东西。</span></div>
+            <div class="sr-c"><button class="p-btn sr-btn" id="bkDown" type="button">选文件</button></div>
+          </div>
+          <input type="file" id="bkFile" accept=".json,.gz,application/json,application/gzip" hidden>
+          <div class="sr">
+            <div class="sr-t"><b>回收站</b><span>删掉的题先放这儿，10 天内都能找回。</span></div>
+            <div class="sr-c"><button class="p-btn sr-btn" id="setTrash" type="button">去看看</button></div>
+          </div>
+        </section>
+
+        <section class="set-sec" data-setnav="about" hidden>
+          <h4 class="set-h">关于</h4>
+          <div class="sr"><div class="sr-t"><b>版本</b><span>每次更新都会自动检查，不会打断正在写的东西。</span></div><div class="sr-c sr-v" id="aboutBuild">—</div></div>
+          <div class="sr"><div class="sr-t"><b>数据位置</b><span>只存在这台设备的浏览器里，不联网也能用。</span></div><div class="sr-c sr-v">本机</div></div>
+          <div class="sr"><div class="sr-t"><b>反馈</b><span>哪里不对、想要什么功能，写清楚是哪一页哪一格，改起来最快。</span></div><div class="sr-c"><button class="p-btn sr-btn" id="setFeed" type="button">提一条</button></div></div>
+          <h4 class="set-h set-h2">快捷操作</h4>
+          <div class="sr"><div class="sr-t"><b>撤回上一步</b></div><div class="sr-c sr-kbd"><kbd>Ctrl</kbd> + <kbd>Z</kbd></div></div>
+          <div class="sr"><div class="sr-t"><b>粘贴截图</b></div><div class="sr-c sr-kbd"><kbd>Ctrl</kbd> + <kbd>V</kbd></div></div>
+          <div class="sr"><div class="sr-t"><b>看大图</b><span>点格子里贴的图，铺满屏幕看细节。</span></div><div class="sr-c sr-v">点一下</div></div>
+        </section>
+
+        <div class="set-empty" id="setEmpty" hidden>没有匹配的设置项</div>
+      </div>
     </div>
-    <div class="p-tip">深色只是界面变暗，错题卡上那层纸还是原来那张；导出 PDF 永远是白纸。</div>
-  </div>
-
-  <div class="p-sec" data-settab="look">
-    <div class="p-label">强调色</div>
-    <div class="skin-row" id="skinRow"></div>
-    <div class="p-tip" style="margin-top:12px">按钮、链接、右下角入口跟着换。错题卡自己的纸色在「功能 → 模板」里单独调。</div>
-  </div>
-
-  <div class="p-sec" data-settab="look">
-    <div class="p-label">页面背景</div>
-    <div class="ink-row bg-row" id="bgRow"></div>
-    <div class="p-tip">只改最外面这一层底色。</div>
-  </div>
-
-  <div class="p-sec" data-settab="data">
-    <label class="sw-row">
-      <span>打开时自动接上上次写的内容</span>
-      <input type="checkbox" id="autoResume">
-    </label>
-    <div class="p-tip">关掉则每次打开都是全新一张（已经存过的不会丢）。</div>
-  </div>
-
-  <div class="p-sec" data-settab="data">
-    <div class="p-label">本机占用<span class="p-val" id="storeState">—</span></div>
-    <div class="store-bar"><i id="storeFill"></i></div>
-    <div class="p-tip" id="storeTip">错题和手写都存在这台设备的浏览器里。浏览器一般给几个 G，够放上千张手写图。</div>
-  </div>
-
-  <div class="p-sec" data-settab="data">
-    <div class="p-label">备份</div>
-    <div class="sync-row">
-      <button class="p-btn" id="bkUp" type="button">备份到文件</button>
-      <button class="p-btn" id="bkDown" type="button">从备份恢复</button>
-    </div>
-    <input type="file" id="bkFile" accept=".json,.gz,application/json,application/gzip" hidden>
-    <div class="p-tip">备份把错题、手写、错因库打包成一个文件。恢复是合并，重复的题自动跳过，不会覆盖现在的东西。</div>
-  </div>
-
-  <div class="p-sec" data-settab="data">
-    <div class="p-label">清理</div>
-    <button class="p-btn" id="clearCache" type="button">清理缓存</button>
-    <div class="p-tip">把不用的图片、手写痕迹和过期回收站扫一遍删掉，错题一道都不会少。提示空间不够时先点这个。</div>
-  </div>
-
-  <div class="p-sec" data-settab="about">
-    <div class="p-label">这台设备</div>
-    <div class="about-row"><span>版本</span><b id="aboutBuild">—</b></div>
-    <div class="about-row"><span>数据</span><b>只在这台设备</b></div>
-    <div class="about-row"><span>联网</span><b>不需要</b></div>
-  </div>
-
-  <div class="p-sec" data-settab="about">
-    <div class="p-label">反馈</div>
-    <div class="sync-row">
-      <button class="p-btn" id="setFeed" type="button">提一条反馈</button>
-    </div>
-    <div class="p-tip">哪里不对、想要什么功能，写清楚是哪一页哪一格，改起来最快。</div>
-  </div>
-
-  <div class="p-sec p-last p-note-sec" data-settab="about">
-    <div class="p-note">不联网也能用：所有内容只存在这台设备的浏览器里。换设备就靠前面那个备份文件。</div>
   </div>
 </div>
 
@@ -554,7 +565,7 @@ window.__PRINT_CSS = (function () {
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="../config.min.js?v=20261212cf"></script>
-<script id="appjs" src="../app.min.js?v=20261212cf" onerror="window.__appFail()"></script>
+<script src="../config.min.js?v=20261212cg"></script>
+<script id="appjs" src="../app.min.js?v=20261212cg" onerror="window.__appFail()"></script>
 </body>
 </html>
