@@ -20,7 +20,7 @@
   var ROOT = rootPath().replace(/\/$/, "");
   window.__ROOT = ROOT;
 
-  var BUILD = "20261212cg";
+  var BUILD = "20261212ch";
   window.__BUILD = BUILD;
 
   try {
@@ -91,8 +91,8 @@
   } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="styles.min.css?v=20261212cg">
-<link rel="stylesheet" href="print.min.css?v=20261212cg">
+<link rel="stylesheet" href="styles.min.css?v=20261212ch">
+<link rel="stylesheet" href="print.min.css?v=20261212ch">
 <script>
 /* 路由把地址改成 /cuoti/math（没有尾斜杠）后，相对路径会往上多跳一级，
    所以这里在 head 就把导出样式的绝对地址记下来，导出时用这个 */
@@ -201,8 +201,10 @@ window.__PRINT_CSS = (function () {
 
 <div id="stage">
 
+<div class="topbar" id="topbar">
+
 <button class="backbtn" id="backBtn" type="button" aria-label="回到首页">
-  <i>‹</i>首页
+  <svg class="back-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.4 6.4 8.8 12l5.6 5.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>首页
 </button>
 
 <div class="titlewrap" id="titleWrap" hidden>
@@ -224,6 +226,8 @@ window.__PRINT_CSS = (function () {
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M19.2 12c0-.4 0-.8-.1-1.2l1.7-1.3-1.7-2.9-2 .8c-.6-.5-1.3-.9-2-1.2l-.3-2.1h-3.4l-.3 2.1c-.7.3-1.4.7-2 1.2l-2-.8-1.7 2.9L7 10.8c-.1.4-.1.8-.1 1.2s0 .8.1 1.2l-1.7 1.3 1.7 2.9 2-.8c.6.5 1.3.9 2 1.2l.3 2.1h3.4l.3-2.1c.7-.3 1.4-.7 2-1.2l2 .8 1.7-2.9-1.7-1.3c.1-.4.1-.8.1-1.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
   </button>
 </div>
+
+</div><!-- /topbar -->
 
 <div class="lib-mask" id="stdMask" hidden></div>
 
@@ -472,7 +476,9 @@ window.__PRINT_CSS = (function () {
   </div>
 </div>
 
-<div class="panel panel-wide" id="importPanel" hidden>
+<div class="lib-mask" id="importMask" hidden></div>
+
+<div class="panel panel-wide import-panel" id="importPanel" hidden>
   <div class="p-head">
     <b>导入错题</b>
     <button class="p-x" id="importClose" type="button" aria-label="关闭">✕</button>
@@ -565,7 +571,7 @@ window.__PRINT_CSS = (function () {
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 
-<script src="config.min.js?v=20261212cg"></script>
-<script id="appjs" src="app.min.js?v=20261212cg" onerror="window.__appFail()"></script>
+<script src="config.min.js?v=20261212ch"></script>
+<script id="appjs" src="app.min.js?v=20261212ch" onerror="window.__appFail()"></script>
 </body>
 </html>
